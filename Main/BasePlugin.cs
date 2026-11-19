@@ -74,7 +74,7 @@ namespace ItsBaldiTimeReworked
         {
             ConfigTimeOutStyle = Config.Bind
             (
-                "General",
+                "Debug",
                 "Time Out Style",
                 TimeOutStyle.TimeOutAndSuperBaldi,
                 @"BaldiFace - Just Like -v0.3.0.3
