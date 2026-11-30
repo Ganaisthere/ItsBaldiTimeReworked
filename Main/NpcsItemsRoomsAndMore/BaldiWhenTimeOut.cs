@@ -314,7 +314,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                     touchSodaTimer = 0f;
                 }
             }
-            if (touchSodaTimer > (soda == null ? 1.5f : (1.5f + ((float)soda.ReflectionGetVariable("time") - 3f) / 12f)))
+            if (touchSodaTimer > (soda == null ? 3f : (3f + ((float)soda.ReflectionGetVariable("time") - 3f) / 12f)))
             {
                 touchSodaTimer = 0f;
                 List<ITM_BSODA> bsodas = new List<ITM_BSODA>();
@@ -328,7 +328,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                 }
                 while (bsodas.Count > 0)
                 {
-                    Object.Destroy(bsodas[0]);
+                    bsodas[0].ReflectionSetVariable("time", 0f);
                     bsodas.RemoveAt(0);
                 }
                 ExplosionEffect.CreateEffect(npc.transform.position, true);

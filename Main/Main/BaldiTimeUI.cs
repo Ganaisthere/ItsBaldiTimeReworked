@@ -76,7 +76,7 @@ namespace ItsBaldiTimeReworked.Main
             RectTransform TimerBar_Obj_RectTransform = TimerBar_Obj.GetOrAddComponent<RectTransform>();
             TimerBar_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, -48f, 0f);
             RectTransform WarTimer_Obj_RectTransform = WarTimerBase_Obj.GetOrAddComponent<RectTransform>();
-            WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, -35f, 0f);
+            WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, 35f, 0f);
         }
         public void Update()
         {
@@ -189,7 +189,11 @@ namespace ItsBaldiTimeReworked.Main
         }
         public void UpdateTimerBar()
         {
-            if (BaldiTimeActions.pizzaTimer > 0)
+            if (BaldiTimeManager.Instance == null)
+            {
+                return;
+            }
+            if (BaldiTimeManager.Instance.pizzaTimer > 0)
             {
                 if (TimerBarTimer < 20f)
                 {
@@ -211,13 +215,13 @@ namespace ItsBaldiTimeReworked.Main
 
                 TimerBarBackground.rectTransform.anchoredPosition3D = new Vector3(128f - 256f * (TimerBarTimer / 20f), 0f, 0f);
 
-                TimerBarBackgroundMask.rectTransform.sizeDelta = new Vector2(256f * (1f - BaldiTimeActions.pizzaTimer / BaldiTimeActions.pizzaTimerTotal), 32f);
+                TimerBarBackgroundMask.rectTransform.sizeDelta = new Vector2(256f * (1f - BaldiTimeManager.Instance.pizzaTimer / BaldiTimeManager.Instance.pizzaTimerTotal), 32f);
 
-                TimerBarNiddle.rectTransform.anchoredPosition3D = new Vector3(-128f + 256f * (1f - BaldiTimeActions.pizzaTimer / BaldiTimeActions.pizzaTimerTotal), 0f, 0f);
+                TimerBarNiddle.rectTransform.anchoredPosition3D = new Vector3(-128f + 256f * (1f - BaldiTimeManager.Instance.pizzaTimer / BaldiTimeManager.Instance.pizzaTimerTotal), 0f, 0f);
 
-                TimerBarNiddle.transform.localScale = new Vector3(1f + 0.5f * math.sin(BaldiTimeActions.pizzaTimer * math.PI / 2f), 1f - 0.5f * math.sin(BaldiTimeActions.pizzaTimer * math.PI / 2f), 1f);
+                TimerBarNiddle.transform.localScale = new Vector3(1f + 0.5f * math.sin(BaldiTimeManager.Instance.pizzaTimer * math.PI / 2f), 1f - 0.5f * math.sin(BaldiTimeManager.Instance.pizzaTimer * math.PI / 2f), 1f);
 
-                TimerBarTextShadow.text = string.Format("{0}:{1}", Mathf.Floor(BaldiTimeActions.pizzaTimer / 60f).ToString("0"), (BaldiTimeActions.pizzaTimer % 60f).ToString("00"));
+                TimerBarTextShadow.text = string.Format("{0}:{1}", Mathf.Floor(BaldiTimeManager.Instance.pizzaTimer / 60f).ToString("0"), (BaldiTimeManager.Instance.pizzaTimer % 60f).ToString("00"));
                 TimerBarText.text = TimerBarTextShadow.text;
             }
             else
@@ -332,17 +336,21 @@ namespace ItsBaldiTimeReworked.Main
         }
         public void UpdatePointDisplay()
         {
-            if (displayedPoint < BaldiTimeActions.points - 5)
+            if (BaldiTimeManager.Instance == null)
+            {
+                return;
+            }
+            if (displayedPoint < BaldiTimeManager.Instance.points - 5)
             {
                 displayedPoint += 5;
             }
-            else if (displayedPoint > BaldiTimeActions.points + 5)
+            else if (displayedPoint > BaldiTimeManager.Instance.points + 5)
             {
                 displayedPoint -= 5;
             }
-            if (math.abs(displayedPoint - BaldiTimeActions.points) <= 5)
+            if (math.abs(displayedPoint - BaldiTimeManager.Instance.points) <= 5)
             {
-                displayedPoint = BaldiTimeActions.points;
+                displayedPoint = BaldiTimeManager.Instance.points;
             }
             PointDisplayText.text = displayedPoint.ToString();
 
@@ -350,11 +358,11 @@ namespace ItsBaldiTimeReworked.Main
             float fill = 1f;
             void JustDoIt(float a, float b, int c)
             {
-                float totalPoints = BaldiTimeActions.points + BaldiTimeActions.comboPoints;
-                if (totalPoints >= BaldiTimeActions.pointsForPRank * a && totalPoints < BaldiTimeActions.pointsForPRank * b)
+                float totalPoints = BaldiTimeManager.Instance.points + BaldiTimeManager.Instance.comboPoints;
+                if (totalPoints >= BaldiTimeManager.Instance.pointsForPRank * a && totalPoints < BaldiTimeManager.Instance.pointsForPRank * b)
                 {
                     num = c;
-                    fill = (totalPoints - BaldiTimeActions.pointsForPRank * a) / (BaldiTimeActions.pointsForPRank * b - BaldiTimeActions.pointsForPRank * a);
+                    fill = (totalPoints - BaldiTimeManager.Instance.pointsForPRank * a) / (BaldiTimeManager.Instance.pointsForPRank * b - BaldiTimeManager.Instance.pointsForPRank * a);
                 }
             }
             JustDoIt(-1f, 1f / 8f, 0);
@@ -362,7 +370,7 @@ namespace ItsBaldiTimeReworked.Main
             JustDoIt(1f / 8f, 1f / 4f, 1);
             JustDoIt(1f / 4f, 1f / 2f, 2);
             JustDoIt(1f / 2f, 1f, 3);
-            if (num == 4 && BaldiTimeActions.CanGetPRank)
+            if (num == 4 && BaldiTimeManager.Instance.CanGetPRank)
             {
                 num = 5;
             }
@@ -370,10 +378,10 @@ namespace ItsBaldiTimeReworked.Main
             RankOverlayMask.rectTransform.anchoredPosition = new Vector2(0f, -48f + fill * 48f);
             RankOverlay.rectTransform.anchoredPosition = new Vector2(0f, 48f - fill * 48f);
 
-            BaldiTimeActions.rank = BaldiTimeActions.ranks[num];
+            BaldiTimeManager.Instance.rank = BaldiTimeManager.ranks[num];
 
-            Rank.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Rank_" + BaldiTimeActions.rank + "_0");
-            Sprite Rank_1 = BasePlugin.AssetMan.Get<Sprite>("BT_Rank_" + BaldiTimeActions.rank + "_1");
+            Rank.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Rank_" + BaldiTimeManager.Instance.rank + "_0");
+            Sprite Rank_1 = BasePlugin.AssetMan.Get<Sprite>("BT_Rank_" + BaldiTimeManager.Instance.rank + "_1");
             if (Rank_1 == null)
             {
                 RankOverlay.color = new Color(0f, 0f, 0f, 0f);
@@ -383,7 +391,7 @@ namespace ItsBaldiTimeReworked.Main
                 RankOverlay.sprite = Rank_1;
                 RankOverlay.color = new Color(1f, 1f, 1f, 1f);
             }
-            if (numOld != num && BaldiTimeActions.pointsForPRank > 0 && BaldiTimeActions.points > 0)
+            if (numOld != num && BaldiTimeManager.Instance.pointsForPRank > 0 && BaldiTimeManager.Instance.points > 0)
             {
                 if (Time.timeScale > 0)
                 {
@@ -409,10 +417,10 @@ namespace ItsBaldiTimeReworked.Main
                 Rank.rectTransform.localScale = Vector3.one;
             }
 
-            if (oldPoint != BaldiTimeActions.points + BaldiTimeActions.comboPoints)
+            if (oldPoint != BaldiTimeManager.Instance.points + BaldiTimeManager.Instance.comboPoints)
             {
-                float chaju = BaldiTimeActions.points + BaldiTimeActions.comboPoints - oldPoint;
-                oldPoint = BaldiTimeActions.points + BaldiTimeActions.comboPoints;
+                float chaju = BaldiTimeManager.Instance.points + BaldiTimeManager.Instance.comboPoints - oldPoint;
+                oldPoint = BaldiTimeManager.Instance.points + BaldiTimeManager.Instance.comboPoints;
 
                 IEnumerator PDAni()
                 {
@@ -514,8 +522,12 @@ namespace ItsBaldiTimeReworked.Main
         }
         public void UpdateComboBar()
         {
-            float shouldXPos = math.round(120f * (BaldiTimeActions.comboTimer / BaldiTimeActions.comboTimerMax));
-            if (BaldiTimeActions.comboTimer > 0 && BaldiTimeActions.combo > 0)
+            if (BaldiTimeManager.Instance == null)
+            {
+                return;
+            }
+            float shouldXPos = math.round(120f * (BaldiTimeManager.Instance.comboTimer / BaldiTimeManager.Instance.comboTimerMax));
+            if (BaldiTimeManager.Instance.comboTimer > 0 && BaldiTimeManager.Instance.combo > 0)
             {
                 ComboBarTimer += Time.deltaTime;
                 ComboBarTimer = math.min(0.75f, ComboBarTimer);
@@ -543,11 +555,11 @@ namespace ItsBaldiTimeReworked.Main
             RectTransform ComboBar_Obj_RectTransform = ComboBar_Obj.GetOrAddComponent<RectTransform>();
             ComboBar_Obj_RectTransform.anchoredPosition3D = new Vector3(-96f, 96f - 192f * math.sin((ComboBarTimer / 0.75f) * math.PI / 2f), 0f);
 
-            ComboBarTextShadow.text = string.Format(Other.GLT("Hud_Combo"), BaldiTimeActions.combo.ToString());
+            ComboBarTextShadow.text = string.Format(Other.GLT("Hud_Combo"), BaldiTimeManager.Instance.combo.ToString());
             //ComboBarTextShadow.text = BaldiTimeActions.combo + " " + Other.GLT("Hud_Combo");
             ComboBarText.text = ComboBarTextShadow.text;
 
-            if (BaldiTimeActions.comboKeep)
+            if (BaldiTimeManager.Instance.comboKeep)
             {
                 ComboBarNiddle.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_ComboDisplay_3");
             }
@@ -592,6 +604,11 @@ namespace ItsBaldiTimeReworked.Main
 
         public IEnumerator YouFoundSecret()
         {
+            if (BaldiTimeManager.Instance == null)
+            {
+                yield break;
+            }
+
             GameObject FoundSecretTextShadow_Obj = new GameObject("FoundSecretTextShadow");
             FoundSecretTextShadow_Obj.transform.SetParent(transform.parent.transform);
             TextMeshProUGUI FoundSecretTextShadow = FoundSecretTextShadow_Obj.AddComponent<TextMeshProUGUI>();
@@ -601,7 +618,7 @@ namespace ItsBaldiTimeReworked.Main
             FoundSecretTextShadow.rectTransform.sizeDelta = new Vector2(400f, 240f);
             float i = FoundSecretTextShadow.rectTransform.sizeDelta.y / 2f;
             FoundSecretTextShadow.rectTransform.anchoredPosition3D = new Vector3(0f, -i, 0f);
-            FoundSecretTextShadow.text = string.Format(Other.GLT("Hud_FoundSecret"), BaldiTimeActions.secretRoomFound.Count.ToString(), BaldiTimeActions.secretRoomTotal.ToString());
+            FoundSecretTextShadow.text = string.Format(Other.GLT("Hud_FoundSecret"), BaldiTimeManager.Instance.secretRoomFound.Count.ToString(), BaldiTimeManager.Instance.secretRoomTotal.ToString());
             FoundSecretTextShadow.fontSize = 24;
             FoundSecretTextShadow.alignment = TextAlignmentOptions.Top;
             FoundSecretTextShadow.color = Color.black;
@@ -638,9 +655,9 @@ namespace ItsBaldiTimeReworked.Main
             WarTimerBase_Obj.transform.SetParent(gameObject.transform);
             WarTimerBase_Obj.transform.localScale = Vector3.one;
             RectTransform WarTimer_Obj_RectTransform = WarTimerBase_Obj.GetOrAddComponent<RectTransform>();
-            WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, -35f, 0f);
-            WarTimer_Obj_RectTransform.anchorMax = new Vector2(0.5f, 0f);
-            WarTimer_Obj_RectTransform.anchorMin = new Vector2(0.5f, 0f);
+            WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, 35f, 0f);
+            WarTimer_Obj_RectTransform.anchorMax = new Vector2(0.5f, 1f);
+            WarTimer_Obj_RectTransform.anchorMin = new Vector2(0.5f, 1f);
 
             GameObject WarTimer_Obj = new GameObject("WarTimer");
             WarTimer_Obj.transform.SetParent(WarTimerBase_Obj.transform);
@@ -653,7 +670,7 @@ namespace ItsBaldiTimeReworked.Main
             GameObject WarTimerText_Obj = new GameObject("WarTimerText");
             WarTimerText_Obj.transform.SetParent(WarTimerBase_Obj.transform);
             WarTimerText = WarTimerText_Obj.AddComponent<TextMeshProUGUI>();
-            WarTimerText.rectTransform.anchoredPosition3D = new Vector3(16f, -8f, 0f);
+            WarTimerText.rectTransform.anchoredPosition3D = new Vector3(16f, 8f, 0f);
             WarTimerText.rectTransform.sizeDelta = new Vector2(165f, 55f);
             WarTimerText.transform.localScale = Vector3.one;
             WarTimerText.alignment = TextAlignmentOptions.Center;
@@ -664,12 +681,21 @@ namespace ItsBaldiTimeReworked.Main
         }
         public void UpdateWarTimer()
         {
-            string m = Mathf.Floor(BaldiTimeActions.warTimer / 60f).ToString("00");
-            string n = (BaldiTimeActions.warTimer % 60f).ToString("00");
+            if (BaldiTimeManager.Instance == null || WarTimerText == null)
+            {
+                return;
+            }
 
-            WarTimerText.text = string.Format("{0} {1} : {2} {3}", m.Substring(0, 1), m.Substring(1, 1), n.Substring(0, 1), n.Substring(1, 1));
+            WarTimerText.text = "0 0 : 0 0";
+            if (BaldiTimeManager.Instance.warTimer > 0f)
+            {
+                string m = Mathf.Floor(BaldiTimeManager.Instance.warTimer / 60f).ToString("00");
+                string n = (BaldiTimeManager.Instance.warTimer % 60f).ToString("00");
 
-            if (BaldiTimeActions.warTimer > 30f)
+                WarTimerText.text = $"{m.Substring(0, 1)} {m.Substring(1, 1)} : {n.Substring(0, 1)} {n.Substring(1, 1)}";
+            }
+
+            if (BaldiTimeManager.Instance.warTimer > 30f)
             {
                 WarTimer.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_WarTimer_0");
             }
@@ -686,11 +712,11 @@ namespace ItsBaldiTimeReworked.Main
             while (timer < 1f)
             {
                 yield return null;
-                WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, -35f + 70f * timer, 0f);
+                WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, 35f - 70f * timer, 0f);
                 timer += Time.deltaTime;
             }
 
-            WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, 35f, 0f);
+            WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, -35f, 0f);
             yield break;
         }
     }
@@ -702,7 +728,7 @@ namespace ItsBaldiTimeReworked.Main
         public static IEnumerator LappingAnimations(BaseGameManager baseGameManager)
         {
             HudManager hudManager = Singleton<CoreGameManager>.Instance.GetHud(0);
-            if (BaldiTimeActions.lap == 1)
+            if (BaldiTimeManager.Instance.lap == 1)
             {
                 GameObject whiteFlash_Obj = new GameObject("WhiteFlash");
                 whiteFlash_Obj.transform.SetParent(hudManager.transform, false);
@@ -764,7 +790,7 @@ namespace ItsBaldiTimeReworked.Main
                 Object.Destroy(whiteFlash_Obj);
                 Object.Destroy(baldiTimeLogo_Obj);
             }
-            else if (BaldiTimeActions.lap >= 2)
+            else if (BaldiTimeManager.Instance.lap >= 2)
             {
                 GameObject LapFlag_Obj = new GameObject("LapFlag");
                 LapFlag_Obj.transform.SetParent(hudManager.Canvas().transform, false);
@@ -773,18 +799,29 @@ namespace ItsBaldiTimeReworked.Main
                 LapFlag.rectTransform.anchorMin = new Vector2(0.5f, 1f);
                 LapFlag.rectTransform.sizeDelta = new Vector2(190f, 90f);
                 LapFlag.rectTransform.pivot = new Vector2(0.5f, 0f);
-                LapFlag.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Lap" + BaldiTimeActions.lap.ToString() + "Flag");//LapFlagSprites[BaldiTimeActions.lap - 2];
+                LapFlag.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Lap" + BaldiTimeManager.Instance.lap.ToString() + "Flag");//LapFlagSprites[BaldiTimeManager.Instance.lap - 2];
 
                 float timer = 0f;
-                while (timer < 2f)
+                while (timer < 3f)
                 {
                     if (baseGameManager == null)
                     {
                         Object.Destroy(LapFlag_Obj);
                         yield break;
                     }
-                    float num = math.sin(timer * math.PI / 2f);
-                    LapFlag.rectTransform.anchoredPosition = new Vector2(0f, num * -120);
+                    if (timer < 0.5f)
+                    {
+                        LapFlag.rectTransform.anchoredPosition3D = new Vector3(0f, -120f * timer * 2f, 0f);
+                    }
+                    else if (timer < 2.5f)
+                    {
+                        LapFlag.rectTransform.anchoredPosition3D = new Vector3(0f, -120f, 0f);
+                    }
+                    else
+                    {
+                        LapFlag.rectTransform.anchoredPosition3D = new Vector3(0f, -120f * (3f - timer) * 2f, 0f);
+                    }
+                    LapFlag.rectTransform.anchoredPosition3D += new Vector3(Random.Range(-2f, 2f), Random.Range(-2f, 2f), 0f);
                     timer += Time.deltaTime;
                     yield return null;
                 }
@@ -796,7 +833,19 @@ namespace ItsBaldiTimeReworked.Main
 
         public static void UpdateCam(GameCamera gameCamera)
         {
-            if (!BaldiTimeActions.itsBaldiTime || Time.timeScale == 0f)
+            if (BaldiTimeManager.Instance == null)
+            {
+                return;
+            }
+            if (Singleton<BaseGameManager>.Instance == null)
+            {
+                return;
+            }
+            if (Singleton<BaseGameManager>.Instance.Ec.notebookTotal <= 0)
+            {
+                return;
+            }
+            if (!BaldiTimeManager.Instance.itsBaldiTime || Time.timeScale == 0f)
             {
                 return;
             }

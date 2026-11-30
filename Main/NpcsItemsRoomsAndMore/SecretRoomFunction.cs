@@ -1,6 +1,5 @@
 ﻿using ItsBaldiTimeReworked.CompatsAndSupports;
 using ItsBaldiTimeReworked.Main;
-using UnityEngine;
 
 namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
 {
@@ -20,16 +19,15 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         public override void OnPlayerEnter(PlayerManager player)
         {
             base.OnPlayerEnter(player);
-            if (!BaldiTimeActions.secretRoomFound.Contains(room))
+            if (!BaldiTimeManager.Instance.secretRoomFound.Contains(room))
             {
-                BaldiTimeActions.secretRoomFound.Add(room);
-                if (Singleton<CoreGameManager>.Instance.GetHud(0).transform.TryFind("BaldiTimeHudManager", out Transform transform))
+                BaldiTimeManager.Instance.secretRoomFound.Add(room);
+                if (BaldiTimeHudManager.Instance != null)
                 {
-                    BaldiTimeHudManager manager = transform.gameObject.GetComponent<BaldiTimeHudManager>();
-                    manager.StartCoroutine(manager.YouFoundSecret());
+                    BaldiTimeHudManager.Instance.StartCoroutine(BaldiTimeHudManager.Instance.YouFoundSecret());
                 }
             }
-            if (Other.CLC("skid.librarylib") && BaldiTimeActions.secretRoomFound.Count >= BaldiTimeActions.secretRoomTotal)
+            if (Other.CLC("skid.librarylib") && BaldiTimeManager.Instance.secretRoomFound.Count >= BaldiTimeManager.Instance.secretRoomTotal)
             {
                 LibrarylibAchievementsSupport.RewardAchievement("SecretExplorer");
             }

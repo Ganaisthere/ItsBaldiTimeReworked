@@ -15,7 +15,10 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         {
             Singleton<CoreGameManager>.Instance.AddPoints(pointValue, pm.playerNumber, true, true, true);
             pm.plm.AddStamina(staminaValue, true);
-            BaldiTimeActions.AddCombo(0f, 1.5f);
+            if (BaldiTimeManager.Instance != null)
+            {
+                BaldiTimeManager.Instance.AddCombo(0f, 1.5f);
+            }
             return true;
         }
     }

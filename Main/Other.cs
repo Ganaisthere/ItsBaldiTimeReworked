@@ -1,11 +1,16 @@
 ﻿using BepInEx.Bootstrap;
+using HarmonyLib;
 using ItsBaldiTimeReworked.CompatsAndSupports;
+using ModdedModesAPI.ModesAPI;
+using MTM101BaldAPI;
 using MTM101BaldAPI.AssetTools;
 using MTM101BaldAPI.Reflection;
 using NilLib;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace ItsBaldiTimeReworked
 {
@@ -13,6 +18,10 @@ namespace ItsBaldiTimeReworked
     {
         public static List<WeightedSoundObject> DefaultDeathSoundsWeighted = new List<WeightedSoundObject>();
         public static List<SoundObject> DefaultDeathSounds = new List<SoundObject>();
+        public static Sprite MenuArrowLeft => AssetFinder.FindOfTypeWithName<Sprite>("MenuArrowSheet_2", true);
+        public static Sprite MenuArrowLeftHighlight => AssetFinder.FindOfTypeWithName<Sprite>("MenuArrowSheet_0", true);
+        public static Sprite MenuArrowRight => AssetFinder.FindOfTypeWithName<Sprite>("MenuArrowSheet_3", true);
+        public static Sprite MenuArrowRightHighlight => AssetFinder.FindOfTypeWithName<Sprite>("MenuArrowSheet_1", true);
 
         public static AudioClip GetClipFromAssetManWithPacksCompats(string name)
         {
@@ -25,9 +34,9 @@ namespace ItsBaldiTimeReworked
             return audioClip;
         }
 
-        public static List<RoomFunction>? Functions(this RoomFunctionContainer roomFunctionContainer)
+        public static T ReflectionGetVariableAs<T>(this object obj, string name)
         {
-            return roomFunctionContainer.ReflectionGetVariable("functions") as List<RoomFunction>;
+            return (T)AccessTools.Field(obj.GetType(), name).GetValue(obj);
         }
 
         public static bool TryFind(this Transform transform0, string n, out Transform transform1)
@@ -41,9 +50,92 @@ namespace ItsBaldiTimeReworked
             return success;
         }
 
-        public static bool TryGetCharacter<T>(this EnvironmentController ec, out T c)
+        public static TextMeshProUGUI CopyAndCreate(this TextMeshProUGUI orginalText)
         {
-            c = default;
+            TextMeshProUGUI copyed = new GameObject(orginalText.name + "Copy").AddComponent<TextMeshProUGUI>();
+
+            copyed.transform.localScale = orginalText.transform.localScale;
+            copyed.transform.localPosition = orginalText.transform.localPosition;
+            copyed.transform.localRotation = orginalText.transform.localRotation;
+
+            copyed.rectTransform.sizeDelta = orginalText.rectTransform.sizeDelta;
+            copyed.rectTransform.anchoredPosition3D = orginalText.rectTransform.anchoredPosition3D;
+            copyed.rectTransform.anchorMax = orginalText.rectTransform.anchorMax;
+            copyed.rectTransform.anchorMin = orginalText.rectTransform.anchorMin;
+            copyed.rectTransform.pivot = orginalText.rectTransform.pivot;
+
+            copyed.alignment = orginalText.alignment;
+            copyed.alpha = orginalText.alpha;
+            copyed.autoSizeTextContainer = orginalText.autoSizeTextContainer;
+            copyed.characterSpacing = orginalText.characterSpacing;
+            copyed.characterWidthAdjustment = orginalText.characterWidthAdjustment;
+            copyed.color = orginalText.color;
+            copyed.colorGradient = orginalText.colorGradient;
+            copyed.colorGradientPreset = orginalText.colorGradientPreset;
+            copyed.enableAutoSizing = orginalText.enableAutoSizing;
+            copyed.enableCulling = orginalText.enableCulling;
+            copyed.enableKerning = orginalText.enableKerning;
+            copyed.enableVertexGradient = orginalText.enableVertexGradient;
+            copyed.enableWordWrapping = orginalText.enableWordWrapping;
+            copyed.extraPadding = orginalText.extraPadding;
+            copyed.font = orginalText.font;
+            copyed.fontSize = orginalText.fontSize;
+            copyed.fontSizeMax = orginalText.fontSizeMax;
+            copyed.fontSizeMin = orginalText.fontSizeMin;
+            copyed.fontStyle = orginalText.fontStyle;
+            copyed.fontWeight = orginalText.fontWeight;
+            copyed.horizontalAlignment = orginalText.horizontalAlignment;
+            copyed.horizontalMapping = orginalText.horizontalMapping;
+            copyed.ignoreVisibility = orginalText.ignoreVisibility;
+            copyed.text = orginalText.text;
+
+            return copyed;
+        }
+
+        public static TextMeshProUGUI Copy(TextMeshProUGUI orginalText, TextMeshProUGUI toCopy)
+        {
+            toCopy.transform.localScale = orginalText.transform.localScale;
+            toCopy.transform.localPosition = orginalText.transform.localPosition;
+            toCopy.transform.localRotation = orginalText.transform.localRotation;
+
+            toCopy.rectTransform.sizeDelta = orginalText.rectTransform.sizeDelta;
+            toCopy.rectTransform.anchoredPosition3D = orginalText.rectTransform.anchoredPosition3D;
+            toCopy.rectTransform.anchorMax = orginalText.rectTransform.anchorMax;
+            toCopy.rectTransform.anchorMin = orginalText.rectTransform.anchorMin;
+            toCopy.rectTransform.pivot = orginalText.rectTransform.pivot;
+
+            toCopy.alignment = orginalText.alignment;
+            toCopy.alpha = orginalText.alpha;
+            toCopy.autoSizeTextContainer = orginalText.autoSizeTextContainer;
+            toCopy.characterSpacing = orginalText.characterSpacing;
+            toCopy.characterWidthAdjustment = orginalText.characterWidthAdjustment;
+            toCopy.color = orginalText.color;
+            toCopy.colorGradient = orginalText.colorGradient;
+            toCopy.colorGradientPreset = orginalText.colorGradientPreset;
+            toCopy.enableAutoSizing = orginalText.enableAutoSizing;
+            toCopy.enableCulling = orginalText.enableCulling;
+            toCopy.enableKerning = orginalText.enableKerning;
+            toCopy.enableVertexGradient = orginalText.enableVertexGradient;
+            toCopy.enableWordWrapping = orginalText.enableWordWrapping;
+            toCopy.extraPadding = orginalText.extraPadding;
+            toCopy.font = orginalText.font;
+            toCopy.fontMaterial = orginalText.fontMaterial;
+            toCopy.fontSize = orginalText.fontSize;
+            toCopy.fontSizeMax = orginalText.fontSizeMax;
+            toCopy.fontSizeMin = orginalText.fontSizeMin;
+            toCopy.fontStyle = orginalText.fontStyle;
+            toCopy.fontWeight = orginalText.fontWeight;
+            toCopy.horizontalAlignment = orginalText.horizontalAlignment;
+            toCopy.horizontalMapping = orginalText.horizontalMapping;
+            toCopy.ignoreVisibility = orginalText.ignoreVisibility;
+            toCopy.text = orginalText.text;
+
+            return toCopy;
+        }
+
+        public static bool TryGetNPC<T>(this EnvironmentController ec, out T? c) where T : NPC
+        {
+            c = null;
             foreach (NPC npc in ec.Npcs)
             {
                 if (npc.TryGetComponent(out T component))
@@ -119,20 +211,43 @@ namespace ItsBaldiTimeReworked
 
         public static bool IsReady()
         {
-            if (Application.version == "0.14.5" || Application.version == "0.14.4")
+            string ver = Application.version;
+            if (ver.StartsWith("0.14.") && int.TryParse(ver[5..], out int i))
             {
-                return IsReady0145();
+                if (i >= 4)
+                {
+                    return IsReady0145();
+                }
             }
             return true;
         }
         private static bool IsReady0145()
         {
-            if (Singleton<BaseGameManager>.Instance.GameReady)
-            {
-                return true;
-            }
-            return false;
+            return Singleton<BaseGameManager>.Instance.GameReady;
         }
+
+        public static bool TryGet<T>(this AssetManager assetMan, string key, out T item)
+        {
+            item = assetMan.Get<T>(key);
+            if (item == null)
+            {
+                return false;
+            }
+            return true;
+        }
+        public static StandardMenuButton CreateBlankButton(Transform parent, string name)
+        {
+            StandardMenuButton standardMenuButton = new GameObject(name) { tag = "Button", layer = LayerMask.NameToLayer("UI") }.AddComponent<StandardMenuButton>();
+            standardMenuButton.transform.SetParent(parent);
+            standardMenuButton.transform.localScale = Vector3.one;
+            standardMenuButton.OnRelease = new UnityEvent();
+            standardMenuButton.OnHighlight = new UnityEvent();
+            standardMenuButton.OffHighlight = new UnityEvent();
+            standardMenuButton.OnPress = new UnityEvent();
+            return standardMenuButton;
+        }
+
+        //For BT GamePlay -----------------------------------------------------
 
         public static List<string> DenyBTNameKey = new List<string>()
         {
@@ -143,7 +258,8 @@ namespace ItsBaldiTimeReworked
         };
         public static List<string> DenyBTName = new List<string>()
         {
-            "NullPlusFinaleManager"
+            "NullPlusFinaleManager",
+            "ClassesGameManager"
         };
         public static bool ShouldBT(BaseGameManager manager, bool noPitStop = true)
         {
@@ -164,7 +280,8 @@ namespace ItsBaldiTimeReworked
         public static List<string> DenyBTSpawnNpcsName = new List<string>()
         {
             "KaizoBaldiGameManager",
-            "NullPlusManager"
+            "NullPlusManager",
+            "ClassesGameManager"
         };
         public static bool ShouldBTSpawnNpcs(BaseGameManager manager)
         {
@@ -184,7 +301,8 @@ namespace ItsBaldiTimeReworked
         };
         public static List<string> DenyBTPlayMusName = new List<string>()
         {
-            "KaizoBaldiGameManager"
+            "KaizoBaldiGameManager",
+            "ClassesGameManager"
         };
         public static bool ShouldBTPlayMus(BaseGameManager manager)
         {
@@ -198,36 +316,37 @@ namespace ItsBaldiTimeReworked
             return !DenyBTPlayMusNameKey.Contains(manager.managerNameKey);
         }
 
-        public static List<string> DenyBTDespawnHBUUID = new List<string>()
+        public static List<string> DenyBTDespawnHappyBaldiUUID = new List<string>()
         {
             "confusedseagull.baldiplus.principalsday",
             "temp.bbp.baldisbadday"
         };
-        public static List<string> DenyBTDespawnHBNameKey = new List<string>()
+        public static List<string> DenyBTDespawnHappyBaldiNameKey = new List<string>()
         {
             "?"
         };
-        public static List<string> DenyBTDespawnHBName = new List<string>()
+        public static List<string> DenyBTDespawnHappyBaldiName = new List<string>()
         {
-            "?"
+            "?",
+            "ClassesGameManager"
         };
-        public static bool ShouldBTDespawnHB(BaseGameManager manager)
+        public static bool ShouldBTDespawnHappyBaldi(BaseGameManager manager)
         {
-            foreach (string text in DenyBTDespawnHBUUID)
+            foreach (string text in DenyBTDespawnHappyBaldiUUID)
             {
                 if (CLC(text))
                 {
                     return false;
                 }
             }
-            foreach (string text in DenyBTDespawnHBName)
+            foreach (string text in DenyBTDespawnHappyBaldiName)
             {
                 if (manager.name.Contains(text))
                 {
                     return false;
                 }
             }
-            return !DenyBTDespawnHBNameKey.Contains(manager.managerNameKey);
+            return !DenyBTDespawnHappyBaldiNameKey.Contains(manager.managerNameKey);
         }
 
         public static IEnumerator StartRandomEvent(RandomEvent randomEvent)

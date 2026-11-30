@@ -56,8 +56,12 @@ namespace ItsBaldiTimeReworked.OtherStuff
             foreach (var i in FindObjectsOfType<CustomNotebookSprites>(true))
             {
                 i.key = "BT_NotebookBombAnim_Sheet_";
-                i.transform.parent.Find("ItemSprite").gameObject.SetActive(false);
-                i.gameObject.SetActive(true);
+                i.gameObject.SetActive(false);
+                if (i.transform.parent.Find("ItemSprite").gameObject.activeSelf)
+                {
+                    i.transform.parent.Find("ItemSprite").gameObject.SetActive(false);
+                    i.gameObject.SetActive(true);
+                }
             }
         }
     }

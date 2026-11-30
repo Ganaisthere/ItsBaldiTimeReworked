@@ -45,13 +45,13 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         public override void Update()
         {
             base.Update();
-            if (toppin.intSprite == 0 || BaldiTimeActions.toppins.Count <= 0)
+            if (toppin.intSprite == 0 || BaldiTimeManager.Instance.toppins.Count <= 0)
             {
                 pos = Singleton<CoreGameManager>.Instance.GetPlayer(0).transform.position;
             }
             else
             {
-                pos = BaldiTimeActions.toppins[toppin.intSprite - 1].transform.position;
+                pos = BaldiTimeManager.Instance.toppins[toppin.intSprite - 1].transform.position;
             }
             dist = Vector3.Distance(npc.transform.position, pos);
             if (dist > 150f)
@@ -90,10 +90,10 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                 return;
             }
 
-            BaldiTimeActions.points += 1000f;
-            BaldiTimeActions.AddCombo(1f);
+            BaldiTimeManager.Instance.points += 1000f;
+            BaldiTimeManager.Instance.AddCombo(1f);
             toppin.isSaved = true;
-            toppin.intSprite = BaldiTimeActions.toppins.Count;
+            toppin.intSprite = BaldiTimeManager.Instance.toppins.Count;
             if (toppin.intSprite < 5)
             {
                 toppin.spriteRenderer[0].sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Toppins_"+ toppin.intSprite.ToString() + "_Yay");
@@ -103,10 +103,10 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                 int num = UnityEngine.Random.Range(0, 4);
                 toppin.spriteRenderer[0].sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Toppins_" + num.ToString() + "_Yay");
             }
-            BaldiTimeActions.toppins.Add(toppin);
+            BaldiTimeManager.Instance.toppins.Add(toppin);
             Singleton<CoreGameManager>.Instance.audMan.PlaySingle(BasePlugin.AssetMan.Get<SoundObject>("BT_sfx_collecttoppin"));
 
-            if (Other.CLC("skid.librarylib") && BaldiTimeActions.toppins.Count >= BaldiTimeActions.toppinsTotal)
+            if (Other.CLC("skid.librarylib") && BaldiTimeManager.Instance.toppins.Count >= BaldiTimeManager.Instance.toppinsTotal)
             {
                 LibrarylibAchievementsSupport.RewardAchievement("StudentSavior");
             }

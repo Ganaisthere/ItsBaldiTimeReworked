@@ -854,10 +854,9 @@ namespace ItsBaldiTimeReworked.Main
             baseGameManager.Ec.PauseEnvironment(false);
             coreGameManager.disablePause = false;
 
-            //BaldiTimeActions.Setup(baseGameManager);
-            if (Other.ShouldBTPlayMus(baseGameManager))
+            if (Other.ShouldBTPlayMus(baseGameManager) && BaldiTimeManager.Instance != null)
             {
-                BaldiTimeActions.PlaySpoopMusic(baseGameManager);
+                BaldiTimeManager.Instance.PlaySpoopMusic();
             }
 
             timer = 0f;
@@ -880,9 +879,13 @@ namespace ItsBaldiTimeReworked.Main
 
         public static IEnumerator Rank(CoreGameManager coreGameManager, BaseGameManager baseGameManager)
         {
-            BaseGameManagerPatches.musPlayer.Stop();
-            Singleton<MusicManager>.Instance.StopMidi();
-            BaldiTimeActions.StopAllMusOnce();
+            if (BaldiTimeManager.Instance == null)
+            {
+                baseGameManager.LoadNextLevel();
+                yield break;
+            }
+
+            BaldiTimeActions.StopAllMusOnce(true);
             coreGameManager.GetCamera(0).SetControllable(false);
             coreGameManager.GetPlayer(0).plm.Entity.SetFrozen(true);
             coreGameManager.disablePause = true;
@@ -892,22 +895,22 @@ namespace ItsBaldiTimeReworked.Main
 
             if (Other.CLC("skid.librarylib"))
             {
-                if (BaldiTimeActions.rank == "D")
+                if (BaldiTimeManager.Instance.rank == "D")
                 {
                     LibrarylibAchievementsSupport.RewardAchievement("DRank");
                 }
-                if (BaldiTimeActions.rank == "S" && Singleton<CoreGameManager>.Instance.sceneObject.levelTitle != "F1")
+                if (BaldiTimeManager.Instance.rank == "S" && Singleton<CoreGameManager>.Instance.sceneObject.levelTitle != "F1")
                 {
                     LibrarylibAchievementsSupport.RewardAchievement("SRank");
                 }
-                if (BaldiTimeActions.rank == "P" && Singleton<CoreGameManager>.Instance.sceneObject.levelTitle != "F1")
+                if (BaldiTimeManager.Instance.rank == "P" && Singleton<CoreGameManager>.Instance.sceneObject.levelTitle != "F1")
                 {
                     LibrarylibAchievementsSupport.RewardAchievement("PRank");
                 }
 
                 for (int i = 1; i <= 4; i++)
                 {
-                    if (BaldiTimeActions.lap >= i)
+                    if (BaldiTimeManager.Instance.lap >= i)
                     {
                         LibrarylibAchievementsSupport.RewardAchievement("Lap" + i.ToString());
                     }
@@ -972,10 +975,35 @@ namespace ItsBaldiTimeReworked.Main
             Student0.color = new Color(1f, 1f, 1f, 0f);
             Student0.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_RankAnime_Student_0");
 
-            musicMan.PlaySingle(BasePlugin.AssetMan.Get<SoundObject>("BT_Rank_" + BaldiTimeActions.rank));
+            GameObject Rank_Obj = new GameObject("Rank");
+            Rank_Obj.transform.SetParent(RankCanvas.transform, false);
+            Image Rank = Rank_Obj.AddComponent<Image>();
+            Rank.rectTransform.anchoredPosition3D = Vector3.zero;
+            Rank.rectTransform.localScale = Vector3.one;
+            Rank.rectTransform.sizeDelta = new Vector2(16f, 16f);
+            Rank.rectTransform.anchorMin = new Vector2(0f, 0f);
+            Rank.rectTransform.anchorMax = new Vector2(1f, 1f);
+            Rank.color = new Color(1f, 1f, 1f, 1f);
+            Rank.sprite = BasePlugin.AssetMan.Get<Sprite>($"BT_RankAnime_Rank_{BaldiTimeManager.Instance.rank}");
+            if (Rank.sprite == null)
+            {
+                BasePlugin.LogStatic($"No \"BT_RankAnime_Rank_{BaldiTimeManager.Instance.rank}\" ?");
+            }
+            Student0.transform.SetAsLastSibling();
+            Rank_Obj.SetActive(false);
 
+            GameObject Flash_Obj = new GameObject("Flash");
+            Flash_Obj.transform.SetParent(RankCanvas.transform, false);
+            RawImage Flash = Flash_Obj.AddComponent<RawImage>();
+            Flash.color = new Color(0f, 0f, 0f, 0f);
+            Flash.rectTransform.anchoredPosition3D = Vector3.zero;
+            Flash.rectTransform.anchorMin = new Vector2(0f, 0f);
+            Flash.rectTransform.anchorMax = new Vector2(1f, 1f);
+            Flash_Obj.SetActive(false);
 
-            if (BaldiTimeActions.pizzaTimer <= 0f)
+            musicMan.PlaySingle(BasePlugin.AssetMan.Get<SoundObject>($"BT_Rank_{BaldiTimeManager.Instance.rank}"));
+
+            if (BaldiTimeManager.Instance.pizzaTimer <= 0f)
             {
                 GameObject BaldiFace_Obj = new GameObject("BaldiFace");
                 BaldiFace_Obj.transform.SetParent(RankCanvas.transform, false);
@@ -1034,57 +1062,116 @@ namespace ItsBaldiTimeReworked.Main
             }
             Student0.color = new Color(1f, 1f, 1f, 1f);
 
-            yield return new WaitForSecondsRealtime(3f);
-
-            timer = 0f;
-            while (timer < 0.25f)
+            List<string> noGoodRanks = new List<string>()
             {
-                if (coreGameManager == null)
-                {
-                    yield break;
-                }
-                for (int i = 4; i >= 0; i--)
-                {
-                    if (timer > 0.05f * i)
-                    {
-                        Student0.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_RankAnime_Student_" + (i + 1).ToString());
-                        break;
-                    }
-                }
-                timer += Time.unscaledDeltaTime;
-                yield return null;
+                "D", "C", "B", "A", "S"
+            };
+
+            yield return new WaitForSecondsRealtime(2f);
+            if (noGoodRanks.Contains(BaldiTimeManager.Instance.rank))
+            {
+                yield return new WaitForSecondsRealtime(1f);
             }
 
-            Student0.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_RankAnime_Student_" + BaldiTimeActions.rank);
+            if (noGoodRanks.Contains(BaldiTimeManager.Instance.rank))
+            {
+                timer = 0f;
+                while (timer < 0.25f)
+                {
+                    if (coreGameManager == null)
+                    {
+                        yield break;
+                    }
+                    for (int i = 4; i >= 0; i--)
+                    {
+                        if (timer > 0.05f * i)
+                        {
+                            Student0.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_RankAnime_Student_" + (i + 1).ToString());
+                            break;
+                        }
+                    }
+                    timer += Time.unscaledDeltaTime;
+                    yield return null;
+                }
 
-            GameObject Rank_Obj = new GameObject("Rank");
-            Rank_Obj.transform.SetParent(RankCanvas.transform, false);
-            Image Rank = Rank_Obj.AddComponent<Image>();
-            Rank.rectTransform.anchoredPosition3D = Vector3.zero;
-            Rank.rectTransform.localScale = Vector3.one;
-            Rank.rectTransform.sizeDelta = new Vector2(16f, 16f);
-            Rank.rectTransform.anchorMin = new Vector2(0f, 0f);
-            Rank.rectTransform.anchorMax = new Vector2(1f, 1f);
-            Rank.color = new Color(1f, 1f, 1f, 1f);
-            Rank.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_RankAnime_Rank_" + BaldiTimeActions.rank);
-            Student0.transform.SetAsLastSibling();
+                Student0.sprite = BasePlugin.AssetMan.Get<Sprite>($"BT_RankAnime_Student_{BaldiTimeManager.Instance.rank}");
+                Rank_Obj.SetActive(true);
 
-            yield return new WaitForSecondsRealtime(5.5f);
+                yield return new WaitForSecondsRealtime(5.5f);
+            }
+            else
+            {
+                Flash.transform.SetAsFirstSibling();
+                Flash.color = Color.white;
+                Flash_Obj.SetActive(true);
+                Rank.transform.SetAsFirstSibling();
+                Rank_Obj.SetActive(true);
+                Background_Obj.transform.SetAsFirstSibling();
 
-            Rank.color = new Color(1f, 0.5f, 0f, 1f);
-            Student0.color = new Color(1f, 0.5f, 0f, 1f);
-            Background.color = new Color(1f, 0.5f, 0f, 1f);
+                timer = 0f;
+                while (timer < 0.5f)
+                {
+                    if (coreGameManager == null)
+                    {
+                        yield break;
+                    }
+                    Student0.rectTransform.anchoredPosition3D = new Vector3(0f + timer * 640f * 2f, 0f, 0f);
+                    timer += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                Student0.sprite = BasePlugin.AssetMan.Get<Sprite>($"BT_RankAnime_Student_{BaldiTimeManager.Instance.rank}_0") ?? BasePlugin.AssetMan.Get<Sprite>("BT_RankAnime_Student_P_0");
+
+                timer = 0f;
+                while (timer < 1f)
+                {
+                    if (coreGameManager == null)
+                    {
+                        yield break;
+                    }
+                    Student0.rectTransform.anchoredPosition3D = new Vector3(640f - timer * 640f * 2f, 0f, 0f);
+                    timer += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                Student0.sprite = BasePlugin.AssetMan.Get<Sprite>($"BT_RankAnime_Student_{BaldiTimeManager.Instance.rank}_1") ?? BasePlugin.AssetMan.Get<Sprite>("BT_RankAnime_Student_P_1");
+
+                timer = 0f;
+                while (timer < 0.5f)
+                {
+                    if (coreGameManager == null)
+                    {
+                        yield break;
+                    }
+                    Student0.rectTransform.anchoredPosition3D = new Vector3(-640f + timer * 640f * 2f, 0f, 0f);
+                    timer += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+                Student0.rectTransform.anchoredPosition3D = new Vector3(0f, 0f, 0f);
+
+                Rank.sprite = BasePlugin.AssetMan.Get<Sprite>($"BT_RankAnime_Rank_{BaldiTimeManager.Instance.rank}");
+                timer = 0f;
+                while (timer < 0.5f)
+                {
+                    if (coreGameManager == null)
+                    {
+                        yield break;
+                    }
+                    Flash.color = new Color(1f, 1f, 1f, 1f - timer * 2f);
+                    timer += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+                Flash_Obj.SetActive(false);
+
+                yield return new WaitForSecondsRealtime(4.25f);
+            }
+
+            Rank.sprite = BasePlugin.AssetMan.Get<Sprite>($"BT_RankAnime_Rank_{BaldiTimeManager.Instance.rank}_Brown");
+            Student0.sprite = BasePlugin.AssetMan.Get<Sprite>($"BT_RankAnime_Student_{BaldiTimeManager.Instance.rank}_Brown");
 
             yield return new WaitForSecondsRealtime(7.5f);
 
-            GameObject Flash_Obj = new GameObject("Flash");
-            Flash_Obj.transform.SetParent(RankCanvas.transform, false);
-            RawImage Flash = Flash_Obj.AddComponent<RawImage>();
-            Flash.color = new Color(0f, 0f, 0f, 0f);
-            Flash.rectTransform.anchoredPosition3D = Vector3.zero;
-            Flash.rectTransform.anchorMin = new Vector2(0f, 0f);
-            Flash.rectTransform.anchorMax = new Vector2(1f, 1f);
-
+            Flash.transform.SetAsLastSibling();
             timer = 0f;
             while (timer < 1f)
             {
@@ -1093,6 +1180,7 @@ namespace ItsBaldiTimeReworked.Main
                     yield break;
                 }
                 Flash.color = new Color(0f, 0f, 0f, timer);
+                Flash_Obj.SetActive(true);
                 timer += Time.unscaledDeltaTime;
                 yield return null;
             }

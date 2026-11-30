@@ -13,6 +13,7 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
         [HarmonyPrefix]
         public static bool AllNotebooksPrefix(NullPlusManager __instance)
         {
+            BasePlugin.LogStatic("called");
             Shader.SetGlobalColor("_SkyboxColor", Color.black);
             RenderSettings.fogColor = Color.black;
             BaseGameManagerPatches.AllNotebooksPrefix(__instance);

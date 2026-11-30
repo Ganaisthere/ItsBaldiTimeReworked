@@ -2,9 +2,11 @@
 using BepInEx.Configuration;
 using HarmonyLib;
 using ItsBaldiTimeReworked.CompatsAndSupports;
+using ItsBaldiTimeReworked.Effects;
 using ItsBaldiTimeReworked.Main;
 using ItsBaldiTimeReworked.NpcsItemsRoomsAndMore;
 using ItsBaldiTimeReworked.OtherStuff;
+using ModdedModesAPI.ModesAPI;
 using MTM101BaldAPI;
 using MTM101BaldAPI.AssetTools;
 using MTM101BaldAPI.ObjectCreation;
@@ -18,17 +20,20 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
+using TMPro;
 using UnityEngine;
 using static BepInEx.BepInDependency;
 using static ItsBaldiTimeReworked.Main.TitleCard;
 
 namespace ItsBaldiTimeReworked
 {
-    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.1.0")]
+    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.2.0")]
 
     [BepInDependency("mtm101.rulerp.bbplus.baldidevapi")]
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudioloader")]
+    [BepInDependency("pixelguy.pixelmodding.baldiplus.moddedmodesapi")]
     [BepInDependency("Nil.Library")]
 
     [BepInDependency("pixelguy.pixelmodding.baldiplus.custommainmenusapi", DependencyFlags.SoftDependency)]
@@ -42,7 +47,9 @@ namespace ItsBaldiTimeReworked
     {
         public static BasePlugin? Instance { get; private set; }
         public static AssetManager AssetMan = new AssetManager();
+
         //---------------------------------------------------------------------
+
         public ConfigEntry<bool>? ConfigShowToppins;
         public ConfigEntry<bool>? ConfigLapPortalPositions;
         public ConfigEntry<bool>? ConfigOpeningAnimations;
@@ -52,13 +59,20 @@ namespace ItsBaldiTimeReworked
         public ConfigEntry<float>? ConfigCameraShakeIntensity;
         public ConfigEntry<bool>? ConfigBaldiFaceAfterImage;
         public ConfigEntry<bool>? ConfigRemoveAllBaldiTimeAchievements;
-        public ConfigEntry<TimeOutStyle>? ConfigTimeOutStyle;
+        //public ConfigEntry<TimeOutStyle>? ConfigTimeOutStyle;
+
         //---------------------------------------------------------------------
+
         public static MenuToggle? ToggleBaldiFaceAfterImage;
+
         //----------------------------------------------------------------------
-        public static RoomCategory SRCategory;
-        public static List<WeightedRoomAsset> WeightedSecretRoomAssets = new List<WeightedRoomAsset>();
+
+        public static RoomCategory SRCategory { get; internal set; }
+        public static List<WeightedRoomAsset>? WeightedSecretRoomAssets { get; internal set; }
+        internal static bool SOCreate = false;
+
         //----------------------------------------------------------------------
+
         public void Update()
         {
             if (ToggleBaldiFaceAfterImage != null)
@@ -69,10 +83,11 @@ namespace ItsBaldiTimeReworked
                 }
             }
         }
+
         //---------------------------------------------------------------------
         public void Awake()
         {
-            ConfigTimeOutStyle = Config.Bind
+            /*ConfigTimeOutStyle = Config.Bind
             (
                 "Debug",
                 "Time Out Style",
@@ -80,7 +95,7 @@ namespace ItsBaldiTimeReworked
                 @"BaldiFace - Just Like -v0.3.0.3
 TimeOutAndBaldiFace - Time Out Event And BaldiFace
 TimeOutAndSuperBaldi - Time Out Event And SuperBaldi (Fly Though Walls And Slap More Slowly)"
-            );
+            );*/
             ConfigOpeningAnimations = Config.Bind
             (
                 "General",
@@ -158,7 +173,8 @@ Vibration - The camera will vibrate."
             ModdedSaveGame.AddSaveHandler(Info);
             LoadingEvents.RegisterOnAssetsLoaded(Info, LoadAssets(), LoadingEventOrder.Pre);
             GeneratorManagement.Register(this, GenerationModType.Addend, ChangeGenerators);
-            CustomOptionsCore.OnMenuInitialize += OnMen;
+            CustomOptionsCore.OnMenuInitialize += OnOptionsMenu;
+            CustomModesHandler.OnMainMenuInitialize += OnModeMenu;
 
             if (Other.CLC("pixelguy.pixelmodding.baldiplus.custommainmenusapi"))
             {
@@ -172,7 +188,7 @@ Vibration - The camera will vibrate."
             }
         }
 
-        private void OnMen(OptionsMenu __instance, CustomOptionsHandler handler)
+        private void OnOptionsMenu(OptionsMenu __instance, CustomOptionsHandler handler)
         {
             if (Other.CLC("skid.librarylib") && ConfigRemoveAllBaldiTimeAchievements.Value)
             {
@@ -182,6 +198,55 @@ Vibration - The camera will vibrate."
 
             handler.AddCategory<Options_General>("BaldiTimeRE\n- General -");
             //handler.AddCategory<Options_Packs>("BaldiTimeRE\n- Packs -");
+        }
+
+        private void OnModeMenu()
+        {
+            if (!SOCreate)
+            {
+                SOCreate = false;
+                CreateSceneObjectStuffs();
+            }
+
+            ModeObject BT_ModeObjectScreen = ModeObject.CreateBlankScreenInstance(
+                "BaldiTimeModeScreen",
+                false,
+                new Vector2[4] { Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero });
+
+            BaldiTimeModeMenu BT_ModeMenu = BT_ModeObjectScreen.ScreenTransform.gameObject.AddComponent<BaldiTimeModeMenu>();
+            BaldiTimeModeMenu.Instance = BT_ModeMenu;
+            BT_ModeMenu.BT_ModeObjectScreen = BT_ModeObjectScreen;
+
+            /*StandardMenuButton BT_ModeStartGameButton = BT_ModeObjectScreen.StandardButtonBuilder.CreateModeButton(AssetMan.Get<SceneObject>("BT_Monday_1"), false, 0, Mode.Main);
+            ButtonExtensions.AddTextVisual(BT_ModeStartGameButton, Other.GLT("But_StartGame"), out var BT_ModeStartGameText);
+            BT_ModeMenu.startGameButton = BT_ModeStartGameButton;
+            TextOutline.CreateOutline(BT_ModeStartGameText, Color.black, Color.white);
+            BT_ModeStartGameButton.gameObject.SetActive(false);*/
+
+            StandardMenuButton BT_ModeSeedButton = BT_ModeObjectScreen.StandardButtonBuilder.CreateSeedInput(out var seedInput);
+            BT_ModeMenu.seedInput = seedInput;
+            TextOutline.CreateOutline(BT_ModeSeedButton.GetComponent<TextMeshProUGUI>(), Color.black, Color.white);
+
+            BT_ModeMenu.Initialize();
+
+            //MainScreen
+            ModeObject BT_ModeObject = ModeObject.CreateModeObjectOverExistingScreen(SelectionScreen.MainScreen);
+
+            StandardMenuButton BT_ModeButton = BT_ModeObject.StandardButtonBuilder.CreateTransitionButton(BT_ModeObjectScreen);
+            ButtonExtensions.AddTextVisual(BT_ModeButton, "Men_BT_ModeMenu", out var BT_ModeButtonText);
+            BT_ModeObject.StandardButtonBuilder.AddDescriptionText(BT_ModeButton, "Desc_BT_ModeMenu");
+            BT_ModeButton.OnPress.RemoveAllListeners();
+            BT_ModeButton.OnPress.AddListener(() => {
+                ActuallyIDKHowToNameIt.Instance?.StartCoroutine(ActuallyIDKHowToNameIt.Instance.ModeEnterAction());
+            });
+            TextOutline.CreateOutline(BT_ModeButtonText, Color.black, Color.white);
+
+            var Idk = MTM101BaldAPI.UI.UIHelpers.CreateBlankUIScreen("ActuallyIDKHowToNameIt", true, true).gameObject.AddComponent<ActuallyIDKHowToNameIt>();
+            Idk.modeSelectScreen = BT_ModeButton.transform.parent.gameObject;
+            var IdkCanvas = Idk.GetComponent<Canvas>();
+            IdkCanvas.planeDistance = 0.31f;
+            IdkCanvas.additionalShaderChannels = AdditionalCanvasShaderChannels.TexCoord1 | AdditionalCanvasShaderChannels.Normal | AdditionalCanvasShaderChannels.Tangent;
+
         }
 
         public void LoadResources()
@@ -238,9 +303,9 @@ Vibration - The camera will vibrate."
 
         private IEnumerator LoadAssets()
         {
-            yield return 1225;
+            yield return 1;
+            yield return "Adding ItemObject: BaldiClock";
 
-            yield return "Adding ItemObjects...";
             ItemObject BaldiClock = new ItemBuilder(Info)
                 .SetNameAndDescription("Itm_BaldiClock", "Desc_BaldiClock")
                 .SetSprites(AssetMan.Get<Sprite>("BT_BaldiClockIcon_Large"), AssetMan.Get<Sprite>("BT_BaldiClockIcon_Large_Transparent"))
@@ -264,7 +329,8 @@ Vibration - The camera will vibrate."
 
             //MTM101BaldAPI.Registers.ItemMetaStorage.Instance.Get(null).tags.Contains("");
 
-            yield return "Adding NPCs...";
+            yield return 5;
+            yield return "Adding NPC: Toppin";
 
             Texture2D PosterTexture = AssetMan.Get<Texture2D>("BT_pri_toppins");
             Toppin toppin = new NPCBuilder<Toppin>(Info)
@@ -304,6 +370,8 @@ Vibration - The camera will vibrate."
             PosterObject poster = toppin.Poster;
             LevelLoaderPlugin.Instance.posterAliases.Add(poster.baseTexture.name, poster);
 
+            yield return "Adding NPC: LapPortal";
+
             PosterTexture = AssetMan.Get<Texture2D>("BT_pri_lapportal");
             LapPortal lapPortal = new NPCBuilder<LapPortal>(Info)
                 .SetName("LapPortal")
@@ -337,6 +405,8 @@ Vibration - The camera will vibrate."
             poster = lapPortal.Poster;
             LevelLoaderPlugin.Instance.posterAliases.Add(poster.baseTexture.name, poster);
 
+            yield return "Adding NPC: BaldiFace";
+
             PosterTexture = AssetMan.Get<Texture2D>("BT_pri_baldiface");
             BaldiFace baldiFace = new NPCBuilder<BaldiFace>(Info)
                 .SetName("BaldiFace")
@@ -364,6 +434,33 @@ Vibration - The camera will vibrate."
             poster = baldiFace.Poster;
             LevelLoaderPlugin.Instance.posterAliases.Add(poster.baseTexture.name, poster);
 
+            yield return "Adding NPC: CrazyBaby";
+
+            CrazyBaby crazyBaby = new NPCBuilder<CrazyBaby>(Info)
+                .SetName("CrazyBaby")
+                .SetEnum("CrazyBaby")
+                .IgnorePlayerOnSpawn()
+                .SetAudioTimescaleType(TimeScaleType.Npc)
+                .SetMetaTags(new string[]
+                    {
+                        "npp_noloot",
+                        "no_balloon_frenzy",
+                        "custom_mode_force_npc_in_list",
+                        "nhp_leveltypes_bridgeignore",
+                        "nhp_items_ignoreherring",
+                        "nhp_events_canteat"
+                    })
+                .AddMetaFlag(NPCFlags.StandardNoCollide | NPCFlags.NonStandardSpawn)
+                .SetAirborne()
+                .IgnorePlayerVisibility()
+                .SetWanderEnterRooms()
+                .Build();
+            baldiFace.spriteRenderer[0].sprite = AssetMan.Get<Sprite>("BT_CrazyBaby_Idle_Sheet_0");
+            AssetMan.Add("CrazyBaby", crazyBaby);
+            LevelLoaderPlugin.Instance.npcAliases.Add("CrazyBaby", crazyBaby);
+
+            yield return "Adding NPC: BaldiWhenTimeOut";
+
             BaldiWhenTimeOut baldiWTO = new NPCBuilder<BaldiWhenTimeOut>(Info)
                 .SetName("BaldiWhenTimeOut")
                 .SetEnum("BaldiWhenTimeOut")
@@ -387,6 +484,8 @@ Vibration - The camera will vibrate."
             baldiWTO.spriteRenderer[0].sprite = AssetMan.Get<Sprite>("BT_BaldiWhenTimeOut_Idle");
             AssetMan.Add("BaldiWhenTimeOut", baldiWTO);
             LevelLoaderPlugin.Instance.npcAliases.Add("BaldiWhenTimeOut", baldiWTO);
+
+            yield return "Adding NPC: FileName2";
 
             PosterTexture = AssetMan.Get<Texture2D>("BT_pri_filename2");
             FileName2 fileName2 = new NPCBuilder<FileName2>(Info)
@@ -413,7 +512,8 @@ Vibration - The camera will vibrate."
             poster = fileName2.Poster;
             LevelLoaderPlugin.Instance.posterAliases.Add(poster.baseTexture.name, poster);
 
-            yield return "Adding Rooms...";
+            yield return 1;
+            yield return "Adding Room: SecretRoom";
 
             Texture2D SRT_C = AssetMan.Get<Texture2D>("BT_SecretRoomTile_Ceil");
             Texture2D SRT_F = AssetMan.Get<Texture2D>("BT_SecretRoomTile_Floor");
@@ -446,6 +546,7 @@ Vibration - The camera will vibrate."
 
             LevelLoaderPlugin.Instance.roomSettings.Add("SecretRoom", SecretRoomSettings);
 
+            WeightedSecretRoomAssets = new List<WeightedRoomAsset>();
             string mainRoomPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Rooms", "SecretRoom");
             string[] roomPaths = Directory.GetFiles(mainRoomPath, "*.rbpl", SearchOption.TopDirectoryOnly);
             foreach (string filePath in roomPaths)
@@ -465,6 +566,25 @@ Vibration - The camera will vibrate."
                 );
                 reader.Close();
             }
+
+            yield return 1;
+            yield return "Building BaseGameManager: BaldiTimeBaseGameManager";
+
+            BaldiTimeBaseGameManager BTBgm = new BaseGameManagerBuilder<BaldiTimeBaseGameManager>()
+                .SetObjectName("BaldiTimeBaseGameManager")
+                .SetNameKey("Mode_BT_Base")
+                .SetAutomaticMapCompletion(true)
+                .SetNPCSpawnMode(GameManagerNPCAutomaticSpawn.Never)
+                .Build();
+            AssetMan.Add("BaldiTimeBaseGameManager", BTBgm);
+
+            foreach (var i in Resources.FindObjectsOfTypeAll<SceneObject>())
+            {
+                Log("-----------------");
+                Log(i.name);
+                Log(i.nameKey);
+            }
+            Log("-----------------");
 
             if (Other.CLC("mtm101.rulerp.baldiplus.levelstudio"))
             {
@@ -529,6 +649,38 @@ Vibration - The camera will vibrate."
             }
         }
 
+        internal void CreateSceneObjectStuffs()
+        {
+            SceneObject MainLevel_1 = Resources.FindObjectsOfTypeAll<SceneObject>().First(x => x.name == "MainLevel_1");
+
+            SceneObject BT_Monday_1 = ScriptableObject.CreateInstance<SceneObject>();
+            BT_Monday_1.forcedNpcs = MainLevel_1.forcedNpcs;
+            BT_Monday_1.potentialNPCs = MainLevel_1.potentialNPCs;
+            BT_Monday_1.potentialStickers = MainLevel_1.potentialStickers;
+            BT_Monday_1.baldiPrefab = NPCMetaStorage.Instance.FindAll(x => x.character == Character.Baldi)[0].value as Baldi;
+            BT_Monday_1.skybox = MainLevel_1.skybox;
+            BT_Monday_1.levelTitle = "1-1";
+            BT_Monday_1.levelObject = Instantiate(MainLevel_1.levelObject);
+            BT_Monday_1.levelObject.exitCount = 2;
+            BT_Monday_1.levelObject.maxPlots = 15;
+            BT_Monday_1.levelObject.minPlots = 10;
+            BT_Monday_1.levelObject.timeLimit = 0f;
+            BT_Monday_1.levelObject.fillEmptySpace = false;
+            BT_Monday_1.levelObject.maxSize = new IntVector2(25, 25);
+            BT_Monday_1.levelObject.minSize = new IntVector2(25, 25);
+            BT_Monday_1.levelObject.potentialItems = MainLevel_1.levelObject.potentialItems;
+            BT_Monday_1.levelObject.lightMode = MainLevel_1.levelObject.lightMode;
+            BT_Monday_1.levelObject.forcedItems = MainLevel_1.levelObject.forcedItems;
+            BT_Monday_1.levelObject.forcedStructures = MainLevel_1.levelObject.forcedStructures;
+            BT_Monday_1.manager = AssetMan.Get<BaseGameManager>("BaldiTimeBaseGameManager");
+
+            RoomGroup Class = BT_Monday_1.levelObject.roomGroup.First(x => x.name == "Class");
+            Class.maxRooms = 5;
+            Class.minRooms = 5;
+
+            AssetMan.Add("BT_Monday_1", BT_Monday_1);
+        }
+
         internal void AddTitleCards()
         {
             AllTitleCards.Clear();
@@ -561,32 +713,25 @@ Vibration - The camera will vibrate."
         internal void AddSpoopMusics()
         {
             string path = Path.Combine(AssetLoader.GetModPath(this), "SpoopMusics");
-            BaldiTimeActions.AllSpoopMusics.Clear();
+            BaldiTimeManager.AllSpoopMusics.Clear();
             Directory.CreateDirectory(path);
             foreach (var i in Directory.GetFiles(path, "*.ogg", SearchOption.TopDirectoryOnly))
             {
                 AudioClip audio = AssetLoader.AudioClipFromFile(i);
                 audio.name = Path.GetFileNameWithoutExtension(i);
-                BaldiTimeActions.AllSpoopMusics.Add(audio);
+                BaldiTimeManager.AllSpoopMusics.Add(audio);
             }
         }
 
         internal void AddEnglishLocalization(string fileNameWithExtension, string chlidPath)
         {
-            string path = Path.Combine(AssetLoader.GetModPath(this), chlidPath);
-            if (!Directory.Exists(path))
+            string path = Path.Combine(AssetLoader.GetModPath(this), chlidPath, fileNameWithExtension);
+            if (File.Exists(path))
             {
-                Debug.LogError("Directory not found: " + path);
+                AssetLoader.LocalizationFromFile(path, Language.English);
                 return;
             }
-            string[] getfiles = Directory.GetFiles(path, fileNameWithExtension);
-            if (getfiles.Length <= 0)
-            {
-                Debug.LogError("File not found: " + path + "/" + fileNameWithExtension);
-                return;
-            }
-            string getfile = getfiles[0];
-            AssetLoader.LocalizationFromFile(getfile, Language.English);
+            Debug.LogError($"File not found: {path}");
         }
 
         internal void Log(object data, int level = 0)

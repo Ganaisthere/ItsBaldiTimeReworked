@@ -196,7 +196,7 @@ namespace ItsBaldiTimeReworked.Main
 
             if (Other.ShouldBTPlayMus(baseGameManager))
             {
-                BaldiTimeActions.PlaySpoopMusic(baseGameManager);
+                BaldiTimeManager.Instance.PlaySpoopMusic();
             }
 
             timer = 0f;

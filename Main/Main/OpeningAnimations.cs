@@ -272,7 +272,9 @@ namespace ItsBaldiTimeReworked.Main
             layers[1].rectTransform.anchoredPosition3D = new Vector3(0f, 0f, 0f);
             layers[1].sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Opening_5_1");
 
-            layers[2].gameObject.SetActive(false);
+            layers[2].gameObject.SetActive(true);
+            layers[2].rectTransform.anchoredPosition3D = new Vector3(0f, -720f, 0f);
+            layers[2].sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Opening_5_2");
 
             layers[3].gameObject.SetActive(false);
 
@@ -286,6 +288,8 @@ namespace ItsBaldiTimeReworked.Main
             while (timer < 1.75f)
             {
                 layers[1].rectTransform.anchoredPosition3D = new Vector3(Random.Range(-2f, 2f), Random.Range(-2f, 2f), 0f);
+                layers[2].rectTransform.anchoredPosition3D = new Vector3(0f, -720f + 720f * math.sin(math.min(timer, 0.75f) / 0.75f / 2f * math.PI), 0f);
+                layers[2].rectTransform.anchoredPosition3D += new Vector3(Random.Range(-2f, 2f), Random.Range(-2f, 2f), 0f);
                 timer += Time.unscaledDeltaTime;
                 yield return null;
             }
@@ -304,7 +308,9 @@ namespace ItsBaldiTimeReworked.Main
             layers[2].rectTransform.anchoredPosition3D = new Vector3(0f, 0f, 0f);
             layers[2].sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Opening_6_2");
 
-            layers[3].gameObject.SetActive(false);
+            layers[3].gameObject.SetActive(true);
+            layers[3].rectTransform.anchoredPosition3D = new Vector3(0f, 0f, 0f);
+            layers[3].sprite = BasePlugin.AssetMan.Get<Sprite>("BT_Opening_6_3");
 
             layers[4].gameObject.SetActive(false);
 
@@ -328,6 +334,7 @@ namespace ItsBaldiTimeReworked.Main
                 layers[1].rectTransform.anchoredPosition3D = new Vector3(Random.Range(-2f, 2f), Random.Range(-2f, 2f), 0f);
                 float edit = math.sin(timer * math.PI * 1.25f);
                 layers[2].rectTransform.anchoredPosition3D = new Vector3(0f, 32f * edit, 0f);
+                layers[3].rectTransform.anchoredPosition3D = new Vector3(0f, -32f * edit, 0f);
                 timer += Time.unscaledDeltaTime;
                 yield return null;
             }
@@ -845,6 +852,7 @@ namespace ItsBaldiTimeReworked.Main
             {
                 NameList.transform.parent.gameObject.SetActive(true);
                 AudioSource audioSource2 = NameList.GetComponent<AudioSource>();
+                audioSource2.enabled = true;
                 audioSource2.Stop();
                 audioSource2.PlayOneShot(AssetFinder.FindOfTypeWithName<AudioClip>("BAL_WelcomeClickOn", true));
             }
@@ -899,6 +907,10 @@ namespace ItsBaldiTimeReworked.Main
                 StopCoroutine(enumerators[0]);
             }
 
+            if (white != null)
+            {
+                Destroy(white.gameObject);
+            }
             Destroy(gameObject);
 
             yield break;
