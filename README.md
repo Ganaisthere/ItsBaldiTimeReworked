@@ -15,3 +15,5 @@ This is also a rework of the '[It's Baldi Time](https://github.com/Ganaisthere/I
 [Baldi's Basics Plus Level Loader System](https://gamebanana.com/mods/617565)
 
 [NilLib](https://gamebanana.com/mods/713906)
+
+[ModdedModesAPI](https://gamebanana.com/mods/567995)
