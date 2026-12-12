@@ -2,7 +2,6 @@
 using BepInEx.Configuration;
 using HarmonyLib;
 using ItsBaldiTimeReworked.CompatsAndSupports;
-using ItsBaldiTimeReworked.Effects;
 using ItsBaldiTimeReworked.Main;
 using ItsBaldiTimeReworked.NpcsItemsRoomsAndMore;
 using ItsBaldiTimeReworked.OtherStuff;
@@ -29,7 +28,7 @@ using static ItsBaldiTimeReworked.Main.TitleCard;
 
 namespace ItsBaldiTimeReworked
 {
-    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.2.0")]
+    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.4.0")]
 
     [BepInDependency("mtm101.rulerp.bbplus.baldidevapi")]
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudioloader")]
@@ -59,6 +58,9 @@ namespace ItsBaldiTimeReworked
         public ConfigEntry<float>? ConfigCameraShakeIntensity;
         public ConfigEntry<bool>? ConfigBaldiFaceAfterImage;
         public ConfigEntry<bool>? ConfigRemoveAllBaldiTimeAchievements;
+        public ConfigEntry<bool>? ConfigAlwaysWarTimer;
+        public ConfigEntry<bool>? ConfigBaldiOnlyWalk;
+        public ConfigEntry<bool>? ConfigParryEntitys;
         //public ConfigEntry<TimeOutStyle>? ConfigTimeOutStyle;
 
         //---------------------------------------------------------------------
@@ -163,6 +165,13 @@ Vibration - The camera will vibrate."
                 false,
                 "If true, the mod will try clear all achievements added by this mod when you open the game (if Librarylib is installed), Then reset this configuration option to false."
             );
+            ConfigAlwaysWarTimer = Config.Bind
+            (
+                "Modifiers",
+                "Always War Timer",
+                false,
+                "If true, If true, there will be a WAR mechanism on every floor/level."
+            );
 
             Instance = this;
             AddEnglishLocalization("Subtitles_English.json", ".Core");
@@ -179,7 +188,15 @@ Vibration - The camera will vibrate."
             if (Other.CLC("pixelguy.pixelmodding.baldiplus.custommainmenusapi"))
             {
                 CustomMainMenuSupport.sprite = AssetMan.Get<Sprite>("BT_Menu");
-                AssetLoader.MidiFromFile(Path.Combine(AssetLoader.GetModPath(this), ".Core", "TitlePEPBRMG.mid"), "TitlePEPBRMG");
+                string midiPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Others", "BT_Title.mid");
+                if (File.Exists(midiPath))
+                {
+                    AssetLoader.MidiFromFile(midiPath, "BT_Title");
+                }
+                else
+                {
+                    CustomMainMenuSupport.midi = "Disabled";
+                }
                 CustomMainMenuSupport.Setup();
             }
             if (Other.CLC("skid.librarylib"))
@@ -202,6 +219,21 @@ Vibration - The camera will vibrate."
 
         private void OnModeMenu()
         {
+            ModeObject ModifierMenuScreen = ModeObject.CreateBlankScreenInstance(
+                "ModifierMenuScreen",
+                false,
+                new Vector2[4] { Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero });
+
+            ModifierMenu modifierMenu = ModifierMenuScreen.ScreenTransform.gameObject.AddComponent<ModifierMenu>();
+            modifierMenu.modeObject = ModifierMenuScreen;
+            modifierMenu.Initialize();
+
+            ModeObject MenuScreen = ModeObject.CreateModeObjectOverExistingScreen(SelectionScreen.MainScreen);
+            StandardMenuButton BT_ModeButton = MenuScreen.StandardButtonBuilder.CreateTransitionButton(ModifierMenuScreen);
+            ButtonExtensions.AddTextVisual(BT_ModeButton, "Men_BT_ModifiersMenu", out _);
+            MenuScreen.StandardButtonBuilder.AddDescriptionText(BT_ModeButton, "Desc_BT_ModifiersMenu");
+
+            /*
             if (!SOCreate)
             {
                 SOCreate = false;
@@ -215,7 +247,7 @@ Vibration - The camera will vibrate."
 
             BaldiTimeModeMenu BT_ModeMenu = BT_ModeObjectScreen.ScreenTransform.gameObject.AddComponent<BaldiTimeModeMenu>();
             BaldiTimeModeMenu.Instance = BT_ModeMenu;
-            BT_ModeMenu.BT_ModeObjectScreen = BT_ModeObjectScreen;
+            BT_ModeMenu.BT_ModeObjectScreen = BT_ModeObjectScreen;*/
 
             /*StandardMenuButton BT_ModeStartGameButton = BT_ModeObjectScreen.StandardButtonBuilder.CreateModeButton(AssetMan.Get<SceneObject>("BT_Monday_1"), false, 0, Mode.Main);
             ButtonExtensions.AddTextVisual(BT_ModeStartGameButton, Other.GLT("But_StartGame"), out var BT_ModeStartGameText);
@@ -223,6 +255,7 @@ Vibration - The camera will vibrate."
             TextOutline.CreateOutline(BT_ModeStartGameText, Color.black, Color.white);
             BT_ModeStartGameButton.gameObject.SetActive(false);*/
 
+            /*
             StandardMenuButton BT_ModeSeedButton = BT_ModeObjectScreen.StandardButtonBuilder.CreateSeedInput(out var seedInput);
             BT_ModeMenu.seedInput = seedInput;
             TextOutline.CreateOutline(BT_ModeSeedButton.GetComponent<TextMeshProUGUI>(), Color.black, Color.white);
@@ -246,7 +279,7 @@ Vibration - The camera will vibrate."
             var IdkCanvas = Idk.GetComponent<Canvas>();
             IdkCanvas.planeDistance = 0.31f;
             IdkCanvas.additionalShaderChannels = AdditionalCanvasShaderChannels.TexCoord1 | AdditionalCanvasShaderChannels.Normal | AdditionalCanvasShaderChannels.Tangent;
-
+            */
         }
 
         public void LoadResources()
@@ -296,13 +329,16 @@ Vibration - The camera will vibrate."
                 AssetMan.Add(i.name, i);
             }
             bundle.Unload(false);
-
-            AddTitleCards();
-            AddSpoopMusics();
         }
 
         private IEnumerator LoadAssets()
         {
+            yield return 1;
+            yield return "Load Some Musics...";
+
+            AddTitleCards();
+            AddSpoopMusics();
+
             yield return 1;
             yield return "Adding ItemObject: BaldiClock";
 
@@ -436,6 +472,7 @@ Vibration - The camera will vibrate."
 
             yield return "Adding NPC: CrazyBaby";
 
+            PosterTexture = AssetMan.Get<Texture2D>("BT_pri_crazybaby");
             CrazyBaby crazyBaby = new NPCBuilder<CrazyBaby>(Info)
                 .SetName("CrazyBaby")
                 .SetEnum("CrazyBaby")
@@ -454,13 +491,17 @@ Vibration - The camera will vibrate."
                 .SetAirborne()
                 .IgnorePlayerVisibility()
                 .SetWanderEnterRooms()
+                .SetPoster(PosterTexture, "PST_PRI_CrazyBaby1", "PST_PRI_CrazyBaby2")
                 .Build();
-            baldiFace.spriteRenderer[0].sprite = AssetMan.Get<Sprite>("BT_CrazyBaby_Idle_Sheet_0");
+            crazyBaby.spriteRenderer[0].sprite = AssetMan.Get<Sprite>("BT_CrazyBaby_Idle_Sheet_0");
             AssetMan.Add("CrazyBaby", crazyBaby);
             LevelLoaderPlugin.Instance.npcAliases.Add("CrazyBaby", crazyBaby);
+            poster = crazyBaby.Poster;
+            LevelLoaderPlugin.Instance.posterAliases.Add(poster.baseTexture.name, poster);
 
             yield return "Adding NPC: BaldiWhenTimeOut";
 
+            PosterTexture = AssetMan.Get<Texture2D>("BT_pri_baldiwhentimeout");
             BaldiWhenTimeOut baldiWTO = new NPCBuilder<BaldiWhenTimeOut>(Info)
                 .SetName("BaldiWhenTimeOut")
                 .SetEnum("BaldiWhenTimeOut")
@@ -480,10 +521,13 @@ Vibration - The camera will vibrate."
                 .SetAirborne()
                 .IgnorePlayerVisibility()
                 .SetWanderEnterRooms()
+                .SetPoster(PosterTexture, "PST_PRI_BaldiWhenTimeOut1", "PST_PRI_BaldiWhenTimeOut2")
                 .Build();
             baldiWTO.spriteRenderer[0].sprite = AssetMan.Get<Sprite>("BT_BaldiWhenTimeOut_Idle");
             AssetMan.Add("BaldiWhenTimeOut", baldiWTO);
             LevelLoaderPlugin.Instance.npcAliases.Add("BaldiWhenTimeOut", baldiWTO);
+            poster = baldiWTO.Poster;
+            LevelLoaderPlugin.Instance.posterAliases.Add(poster.baseTexture.name, poster);
 
             yield return "Adding NPC: FileName2";
 
@@ -578,13 +622,8 @@ Vibration - The camera will vibrate."
                 .Build();
             AssetMan.Add("BaldiTimeBaseGameManager", BTBgm);
 
-            foreach (var i in Resources.FindObjectsOfTypeAll<SceneObject>())
-            {
-                Log("-----------------");
-                Log(i.name);
-                Log(i.nameKey);
-            }
-            Log("-----------------");
+            yield return 1;
+            yield return "Loading Midis...";
 
             if (Other.CLC("mtm101.rulerp.baldiplus.levelstudio"))
             {
@@ -708,6 +747,26 @@ Vibration - The camera will vibrate."
                     AllTitleCards.Add(things);
                 }
             }
+            string warTitleCardPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Others", "BT_War_TitleCard.png");
+            if (File.Exists(warTitleCardPath))
+            {
+                TitleCardThings things = new TitleCardThings()
+                {
+                    TitleCardName = "BT_War_TitleCard",
+                    TitleCardBackSprite = AssetLoader.SpriteFromFile(warTitleCardPath, new Vector2(0.5f, 0.5f), 100f)
+                };
+                warTitleCardPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Others", "BT_War_TitleCardTitle.png");
+                if (File.Exists(warTitleCardPath))
+                {
+                    things.TitleCardTitleSprite = AssetLoader.SpriteFromFile(warTitleCardPath, new Vector2(0.5f, 0.5f), 100f);
+                }
+                warTitleCardPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Others", "BT_War_TitleCardSound.ogg");
+                if (File.Exists(warTitleCardPath))
+                {
+                    things.TitleCardSound = ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromFile(warTitleCardPath), "Nothing", SoundType.Music, Color.white, 0f);
+                }
+                AllTitleCards.Add(things);
+            }
         }
 
         internal void AddSpoopMusics()
@@ -719,7 +778,34 @@ Vibration - The camera will vibrate."
             {
                 AudioClip audio = AssetLoader.AudioClipFromFile(i);
                 audio.name = Path.GetFileNameWithoutExtension(i);
-                BaldiTimeManager.AllSpoopMusics.Add(audio);
+                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
+                BaldiTimeManager.AllSpoopMusics.Add(audio.name, audio);
+            }
+            foreach (var i in Directory.GetFiles(path, "*.wav", SearchOption.TopDirectoryOnly))
+            {
+                AudioClip audio = AssetLoader.AudioClipFromFile(i);
+                audio.name = Path.GetFileNameWithoutExtension(i);
+                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
+                BaldiTimeManager.AllSpoopMusics.Add(audio.name, audio);
+            }
+            foreach (var i in Directory.GetFiles(path, "*.mp3", SearchOption.TopDirectoryOnly))
+            {
+                AudioClip audio = AssetLoader.AudioClipFromFile(i);
+                audio.name = Path.GetFileNameWithoutExtension(i);
+                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
+                BaldiTimeManager.AllSpoopMusics.Add(audio.name, audio);
+            }
+            foreach (var i in Directory.GetFiles(path, "*.mid", SearchOption.TopDirectoryOnly))
+            {
+                string midiname = AssetLoader.MidiFromFile(i, Path.GetFileNameWithoutExtension(i));
+                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
+                BaldiTimeManager.AllSpoopMusics.Add(midiname, null);
+            }
+            foreach (var i in Directory.GetFiles(path, "*.midi", SearchOption.TopDirectoryOnly))
+            {
+                string midiname = AssetLoader.MidiFromFile(i, Path.GetFileNameWithoutExtension(i));
+                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
+                BaldiTimeManager.AllSpoopMusics.Add(midiname, null);
             }
         }
 

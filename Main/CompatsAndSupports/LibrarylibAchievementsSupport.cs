@@ -39,13 +39,13 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             AA("SRank", AchievementSection.Floors, AchievementRarity.Rare);
             AA("PRank", AchievementSection.Floors, AchievementRarity.Epic);
             //AA("LostPRank", AchievementSection.Floors, AchievementRarity.Uncommon);
-            //AA("LRank", AchievementSection.Floors, AchievementRarity.Legendary);
+            AA("LRank", AchievementSection.Floors, AchievementRarity.Legendary);
 
             AA("Lap1", AchievementSection.Events, AchievementRarity.Common);
             AA("Lap2", AchievementSection.Events, AchievementRarity.Common);
             AA("Lap3", AchievementSection.Events, AchievementRarity.Uncommon);
             AA("Lap4", AchievementSection.Events, AchievementRarity.Uncommon);
-            //AA("Lap5", AchievementSection.Events, AchievementRarity.Rare);
+            AA("Lap5", AchievementSection.Events, AchievementRarity.Rare);
             //AA("Lap6", AchievementSection.Events, AchievementRarity.Rare);
             //AA("Lap7", AchievementSection.Events, AchievementRarity.Epic);
             //AA("Lap8", AchievementSection.Events, AchievementRarity.Epic);

@@ -259,7 +259,8 @@ namespace ItsBaldiTimeReworked
         public static List<string> DenyBTName = new List<string>()
         {
             "NullPlusFinaleManager",
-            "ClassesGameManager"
+            "ClassesGameManager",
+            "PitstopGameManager"
         };
         public static bool ShouldBT(BaseGameManager manager, bool noPitStop = true)
         {
@@ -270,7 +271,7 @@ namespace ItsBaldiTimeReworked
                     return false;
                 }
             }
-            return (!manager.InPitstop() || !noPitStop) && !DenyBTNameKey.Contains(manager.managerNameKey);
+            return (!manager.InPitstop() || !noPitStop) && !DenyBTNameKey.Contains(manager.managerNameKey) && Singleton<CoreGameManager>.Instance.sceneObject.levelTitle != "YAY";
         }
 
         public static List<string> DenyBTSpawnNpcsNameKey = new List<string>()
@@ -301,7 +302,7 @@ namespace ItsBaldiTimeReworked
         };
         public static List<string> DenyBTPlayMusName = new List<string>()
         {
-            "KaizoBaldiGameManager",
+            //"KaizoBaldiGameManager",
             "ClassesGameManager"
         };
         public static bool ShouldBTPlayMus(BaseGameManager manager)

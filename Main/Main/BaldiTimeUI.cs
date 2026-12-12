@@ -1,4 +1,5 @@
-﻿using MTM101BaldAPI;
+﻿using ItsBaldiTimeReworked.Effects;
+using MTM101BaldAPI;
 using MTM101BaldAPI.UI;
 using System.Collections;
 using System.Collections.Generic;
@@ -31,7 +32,7 @@ namespace ItsBaldiTimeReworked.Main
 
         public GameObject? ComboBar_Obj;
         public Image? ComboBarBackGround, ComboBarNiddle, ComboBarOverlay;
-        public TextMeshProUGUI? ComboBarTextShadow, ComboBarText;
+        public TextMeshProUGUI? ComboBarText;
         public float ComboBarTimer = 0f, ComboTimer = 0f;
 
         public GameObject? WarTimerBase_Obj;
@@ -373,6 +374,10 @@ namespace ItsBaldiTimeReworked.Main
             if (num == 4 && BaldiTimeManager.Instance.CanGetPRank)
             {
                 num = 5;
+                if (BaldiTimeManager.Instance.lap >= 5)
+                {
+                    num = 6;
+                }
             }
             fill = math.abs(fill);
             RankOverlayMask.rectTransform.anchoredPosition = new Vector2(0f, -48f + fill * 48f);
@@ -498,27 +503,17 @@ namespace ItsBaldiTimeReworked.Main
             ComboBarOverlay.rectTransform.sizeDelta = new Vector2(192f, 192f);
             ComboBarOverlay.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_ComboDisplay_0");
 
-            GameObject ComboBarTextShadow_Obj = new GameObject("ComboBarTextShadow");
-            ComboBarTextShadow_Obj.transform.SetParent(ComboBar_Obj.transform);
-            ComboBarTextShadow = ComboBarTextShadow_Obj.AddComponent<TextMeshProUGUI>();
-            ComboBarTextShadow.transform.localScale = Vector3.one;
-            ComboBarTextShadow.rectTransform.anchoredPosition3D = new Vector3(10f, -60f, 0f);
-            ComboBarTextShadow.rectTransform.sizeDelta = new Vector2(130f, 32f);
-            ComboBarTextShadow.alignment = TextAlignmentOptions.Right;
-            ComboBarTextShadow.fontSize = 24;
-            ComboBarTextShadow.color = Color.black;
-            ComboBarTextShadow.text = Other.GLT("Hud_Combo");
-
             GameObject ComboBarText_Obj = new GameObject("ComboBarText");
-            ComboBarText_Obj.transform.SetParent(ComboBarTextShadow_Obj.transform);
+            ComboBarText_Obj.transform.SetParent(ComboBar_Obj.transform);
             ComboBarText = ComboBarText_Obj.AddComponent<TextMeshProUGUI>();
             ComboBarText.transform.localScale = Vector3.one;
-            ComboBarText.rectTransform.anchoredPosition3D = new Vector3(-1f, 1f, 0f);
+            ComboBarText.rectTransform.anchoredPosition3D = new Vector3(10f, -60f, 0f);
             ComboBarText.rectTransform.sizeDelta = new Vector2(130f, 32f);
             ComboBarText.alignment = TextAlignmentOptions.Right;
             ComboBarText.fontSize = 24;
             ComboBarText.color = Color.green;
-            ComboBarText.text = ComboBarTextShadow.text;
+            ComboBarText.text = Other.GLT("Hud_Combo");
+            TextOutline.CreateOutline(ComboBarText, Color.black, Color.white);
         }
         public void UpdateComboBar()
         {
@@ -555,9 +550,8 @@ namespace ItsBaldiTimeReworked.Main
             RectTransform ComboBar_Obj_RectTransform = ComboBar_Obj.GetOrAddComponent<RectTransform>();
             ComboBar_Obj_RectTransform.anchoredPosition3D = new Vector3(-96f, 96f - 192f * math.sin((ComboBarTimer / 0.75f) * math.PI / 2f), 0f);
 
-            ComboBarTextShadow.text = string.Format(Other.GLT("Hud_Combo"), BaldiTimeManager.Instance.combo.ToString());
+            ComboBarText.text = string.Format(Other.GLT("Hud_Combo"), BaldiTimeManager.Instance.combo.ToString());
             //ComboBarTextShadow.text = BaldiTimeActions.combo + " " + Other.GLT("Hud_Combo");
-            ComboBarText.text = ComboBarTextShadow.text;
 
             if (BaldiTimeManager.Instance.comboKeep)
             {
@@ -695,7 +689,7 @@ namespace ItsBaldiTimeReworked.Main
                 WarTimerText.text = $"{m.Substring(0, 1)} {m.Substring(1, 1)} : {n.Substring(0, 1)} {n.Substring(1, 1)}";
             }
 
-            if (BaldiTimeManager.Instance.warTimer > 30f)
+            if (BaldiTimeManager.Instance.warTimer >= 11f)
             {
                 WarTimer.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_WarTimer_0");
             }
@@ -709,10 +703,10 @@ namespace ItsBaldiTimeReworked.Main
             RectTransform WarTimer_Obj_RectTransform = WarTimerBase_Obj.GetOrAddComponent<RectTransform>();
 
             float timer = 0f;
-            while (timer < 1f)
+            while (timer < 5f)
             {
                 yield return null;
-                WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, 35f - 70f * timer, 0f);
+                WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, 35f - 70f * timer / 5f, 0f);
                 timer += Time.deltaTime;
             }
 
@@ -728,7 +722,7 @@ namespace ItsBaldiTimeReworked.Main
         public static IEnumerator LappingAnimations(BaseGameManager baseGameManager)
         {
             HudManager hudManager = Singleton<CoreGameManager>.Instance.GetHud(0);
-            if (BaldiTimeManager.Instance.lap == 1)
+            if (BaldiTimeManager.Instance.lap == 1 && !BasePlugin.Instance.ConfigAlwaysWarTimer.Value)
             {
                 GameObject whiteFlash_Obj = new GameObject("WhiteFlash");
                 whiteFlash_Obj.transform.SetParent(hudManager.transform, false);

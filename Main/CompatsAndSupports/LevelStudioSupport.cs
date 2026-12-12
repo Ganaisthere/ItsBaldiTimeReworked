@@ -16,6 +16,8 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             EditorInterface.AddNPCVisual("Toppin", BasePlugin.AssetMan.Get<NPC>("Toppin"));
             EditorInterface.AddNPCVisual("BaldiFace", BasePlugin.AssetMan.Get<NPC>("BaldiFace"));
             EditorInterface.AddNPCVisual("FileName2", BasePlugin.AssetMan.Get<NPC>("FileName2"));
+            EditorInterface.AddNPCVisual("CrazyBaby", BasePlugin.AssetMan.Get<NPC>("CrazyBaby"));
+            EditorInterface.AddNPCVisual("BaldiWhenTimeOut", BasePlugin.AssetMan.Get<NPC>("BaldiWhenTimeOut"));
 
             LevelStudioPlugin.Instance.selectableTextures.Add("BT_SecretRoomTile_Ceil");
             LevelStudioPlugin.Instance.selectableTextures.Add("BT_SecretRoomTile_Floor");
@@ -48,6 +50,8 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             AddNPC("Toppin", "BT_npc_toppin");
             AddNPC("BaldiFace", "BT_npc_baldiface");
             AddNPC("FileName2", "BT_npc_filename2");
+            AddNPC("CrazyBaby", "BT_npc_crazybaby");
+            AddNPC("BaldiWhenTimeOut", "BT_npc_baldiwhentimeout");
 
             //Poster
             void AddNpcPoster(string npc)
@@ -58,6 +62,8 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             AddNpcPoster("Toppin");
             AddNpcPoster("BaldiFace");
             AddNpcPoster("FileName2");
+            AddNpcPoster("CrazyBaby");
+            AddNpcPoster("BaldiWhenTimeOut");
 
             //Rooms
             void AddRoom(string room, string icon)

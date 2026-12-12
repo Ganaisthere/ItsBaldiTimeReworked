@@ -28,7 +28,7 @@ namespace ItsBaldiTimeReworked.Patches
         [HarmonyPrefix]
         public static bool CreateHappyBaldiPrefix(MainGameManager __instance)
         {
-            if (Other.ShouldBTDespawnHappyBaldi(__instance))
+            if (Other.ShouldBTDespawnHappyBaldi(__instance) && Other.ShouldBT(__instance))
             {
                 return false;
             }
@@ -117,26 +117,6 @@ namespace ItsBaldiTimeReworked.Patches
         }
     }
 
-    [HarmonyPatch(typeof(AudioManager), "PlaySingle", new Type[] { typeof(SoundObject), typeof(float) })]
-    public class AudioManagerPlaySinglePatch
-    {
-        [HarmonyPrefix]
-        public static bool PlaySinglePrefix(SoundObject file, AudioManager __instance)
-        {
-            if (__instance == null)
-            {
-                BasePlugin.LogStatic("AudioManager.PlaySingle() may failed because AudioManager is null...So I try to stop it.", 1);
-                return false;
-            }
-            if (file == null)
-            {
-                BasePlugin.LogStatic("AudioManager.PlaySingle() may failed because SoundObject is null...So I try to stop it.", 1);
-                return false;
-            }
-            return true;
-        }
-    }
-
     [HarmonyPatch(typeof(BaseGameManager))]
     public class BaseGameManagerPatches
     {
@@ -165,7 +145,7 @@ namespace ItsBaldiTimeReworked.Patches
 
         [HarmonyPatch("CollectNotebooks")]
         [HarmonyPrefix]
-        public static void CollectNotebooksPrefix(int count)
+        public static void CollectNotebooksPrefix(int count, BaseGameManager __instance)
         {
             if (count > 0 && BaldiTimeManager.Instance != null)
             {
@@ -173,14 +153,30 @@ namespace ItsBaldiTimeReworked.Patches
                 BaldiTimeManager.Instance.AddCombo(1f * count);
                 if (BaldiTimeManager.Instance.war)
                 {
-                    BaldiTimeManager.Instance.AddWarTimer(20f * count);
+                    float isMan = __instance.levelObject.type == LevelType.Maintenance ? 1.333f : 1f;
+                    float cellbonus = __instance.Ec.AllCells().Count / 400f * 0.25f;
+                    BaldiTimeManager.Instance.AddWarTimer((25f * count * isMan - BaldiTimeManager.Instance.lap * 3f) * (1f + cellbonus));
+                }
+            }
+        }
+
+        [HarmonyPatch("CollectNotebook", new Type[] { typeof(Notebook) })]
+        [HarmonyPrefix]
+        public static void CollectNotebookPrefix()
+        {
+            if (BaldiTimeManager.Instance != null)
+            {
+                if (BaldiTimeManager.Instance.lap >= 3)
+                {
+                    var i = Singleton<CoreGameManager>.Instance.GetPlayer(0).plm;
+                    i.stamina = math.max(i.stamina, i.StaminaMax);
                 }
             }
         }
 
         [HarmonyPatch("ActivityCompleted")]
         [HarmonyPostfix]
-        public static void ActivityCompletedPostfix(bool correct)
+        public static void ActivityCompletedPostfix(bool correct, Activity activity, BaseGameManager __instance)
         {
             if (BaldiTimeManager.Instance != null)
             {
@@ -189,15 +185,17 @@ namespace ItsBaldiTimeReworked.Patches
                     BaldiTimeManager.Instance.points += 225f;
                     BaldiTimeManager.Instance.AddCombo(0f);
                 }
-                if (BaldiTimeManager.Instance.war)
+                if (BaldiTimeManager.Instance.war && activity.InBonusMode)
                 {
                     if (correct)
                     {
-                        BaldiTimeManager.Instance.AddWarTimer(15f);
+                        float isMan = __instance.levelObject.type == LevelType.Maintenance ? 1.333f : 1f;
+                        float cellbonus = __instance.Ec.AllCells().Count / 400f * 0.25f;
+                        BaldiTimeManager.Instance.AddWarTimer((15f * isMan - BaldiTimeManager.Instance.lap * 2f) * (1f + cellbonus));
                     }
                     else
                     {
-                        BaldiTimeManager.Instance.AddWarTimer(8f);
+                        //BaldiTimeManager.Instance.AddWarTimer(8f);
                     }
                 }
             }
@@ -234,7 +232,15 @@ namespace ItsBaldiTimeReworked.Patches
                 }
                 if (BaldiTimeManager.Instance != null)
                 {
-                    BaldiTimeManager.Instance.HappyBaldiWillDoThat();
+                    if (BasePlugin.Instance.ConfigAlwaysWarTimer.Value)
+                    {
+                        BaldiTimeManager.Instance.imwaitingforwar = true;
+                        BaldiTimeManager.Instance.StartCoroutine(BaldiTimeManager.Instance.WaitingForWar());
+                    }
+                    else
+                    {
+                        BaldiTimeManager.Instance.HappyBaldiWillDoThat();
+                    }
                 }
             }
         }
@@ -263,10 +269,14 @@ namespace ItsBaldiTimeReworked.Patches
                     }
                     __instance.Ec.ElevatorManager.SetTotalOutOfOrderElevators(__instance.Ec.Elevators.Count - 1);
                     __instance.Ec.ElevatorManager.SetAllElevators(ElevatorState.OpenForExit);
-                    SoundObject soundObject = BasePlugin.AssetMan.Get<SoundObject>("BT_BAL_AllNotebooks");
+                    SoundObject soundObject;
                     if (BaldiTimeManager.Instance.lap > 2)
                     {
                         soundObject = BasePlugin.AssetMan.Get<SoundObject>("BT_BAL_GetOutFromBBIEC");
+                    }
+                    else
+                    {
+                        soundObject = BasePlugin.AssetMan.Get<SoundObject>("BT_BAL_AllNotebooks");
                     }
                     Singleton<CoreGameManager>.Instance.GetHud(0).BaldiTv.Speak(soundObject);
                 }
@@ -308,15 +318,7 @@ namespace ItsBaldiTimeReworked.Patches
 
             new GameObject("BaldiTimeManager").AddComponent<BaldiTimeManager>().transform.SetParent(Singleton<CoreGameManager>.Instance.transform);
 
-            /*
-            if (Other.ShouldBT(Singleton<BaseGameManager>.Instance, false))
-            {
-                GameObject BTHudManager_Obj = new GameObject("BaldiTimeHudManager");
-                BTHudManager_Obj.transform.SetParent(__instance.transform);
-                BTHudManager_Obj.AddComponent<BaldiTimeHudManager>();
-
-                //BaldiTimeUI.SetupGUI(__instance);
-            }*/
+            new GameObject("PauseMusicPlayer").AddComponent<PauseMusicPlayer>().transform.SetParent(Singleton<CoreGameManager>.Instance.transform);
         }
 
         [HarmonyPatch("Update")]
@@ -335,11 +337,29 @@ namespace ItsBaldiTimeReworked.Patches
     {
         [HarmonyPatch("EndGame")]
         [HarmonyPrefix]
-        public static void EndGamePrefix(CoreGameManager __instance)
+        public static void EndGamePrefix()
         {
             if (CustomAudioPlayer.Instance != null)
             {
                 CustomAudioPlayer.Instance.Stop();
+            }
+        }
+
+        [HarmonyPatch("Pause", new Type[] { typeof(bool) })]
+        [HarmonyPostfix]
+        public static void PausePostfix(bool openScreen, CoreGameManager __instance)
+        {
+            bool paused = __instance.ReflectionGetVariableAs<bool>("paused");
+            if (PauseMusicPlayer.Instance != null)
+            {
+                if (paused && openScreen)
+                {
+                    PauseMusicPlayer.Instance.Play();
+                }
+                else
+                {
+                    PauseMusicPlayer.Instance.Stop();
+                }
             }
         }
     }
@@ -372,9 +392,10 @@ namespace ItsBaldiTimeReworked.Patches
         [HarmonyPrefix]
         public static void StartGamePrefix()
         {
-            if (BaldiTimeManager.Instance != null)
+            if (BaldiTimeManager.Instance != null && BasePlugin.Instance?.ConfigAlwaysWarTimer != null)
             {
                 BaldiTimeManager.Instance.Initialize();
+                BaldiTimeManager.Instance.imwaitingforwar = BasePlugin.Instance.ConfigAlwaysWarTimer.Value;
             }
         }
 
@@ -387,7 +408,27 @@ namespace ItsBaldiTimeReworked.Patches
             BasePlugin.LogStatic(baseGameManager.name);
             if (Other.ShouldBT(baseGameManager))
             {
-                TitleCard.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager);
+                if (BasePlugin.Instance.ConfigAlwaysWarTimer.Value)
+                {
+                    bool success = false;
+                    foreach (var i in TitleCard.AllTitleCards)
+                    {
+                        if (i.TitleCardName == "BT_War_TitleCard")
+                        {
+                            success = true;
+                            TitleCard.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager, "BT_War_TitleCard");
+                            break;
+                        }
+                    }
+                    if (!success)
+                    {
+                        TitleCard.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager);
+                    }
+                }
+                else
+                {
+                    TitleCard.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager);
+                }
             }
             if (BaldiTimeHudManager.Instance != null)
             {
@@ -429,7 +470,7 @@ namespace ItsBaldiTimeReworked.Patches
                 {
                     Singleton<MusicManager>.Instance.StopMidi();
                 }
-                __instance.ReflectionSetVariable("baldiAngerAmount", 0.075f);
+                __instance.ReflectionSetVariable("baldiAngerAmount", 0.01f);
             }
         }
 

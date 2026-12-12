@@ -72,7 +72,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
             {
                 if (!Singleton<CoreGameManager>.Instance.GetPlayer(0).ec.map.arrowTargets.Contains(npc.Entity))
                 {
-                    Singleton<CoreGameManager>.Instance.GetPlayer(0).ec.map.AddArrow(npc.Entity, new Color(0f, 1f, 0f, 1f));
+                    Singleton<CoreGameManager>.Instance.GetPlayer(0).ec.map.AddArrow(npc.Entity, new Color(1f, 1f, 0f, 1f));
                 }
             }
         }
@@ -238,25 +238,14 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
 
             npc.transform.LookAt(playerTransform);
 
-            if (touchPlayerCoolDown <= 0f && edit < 3f)
+            if (touchPlayerCoolDown <= 0f && edit < 3f && !npc.Entity.Squished && !Singleton<CoreGameManager>.Instance.GetPlayer(0).plm.Entity.Frozen)
             {
                 touchPlayerCoolDown = 1f;
 
                 List<IntVector2> list = new List<IntVector2>();
                 foreach (Elevator elevator in npc.ec.Elevators)
                 {
-                    if (elevator.GateIsOpen)
-                    {
-                        list.Add(elevator.Door.position);
-                    }
-                }
-
-                if (list.Count <= 0)
-                {
-                    foreach (Elevator elevator2 in npc.ec.Elevators)
-                    {
-                        list.Add(elevator2.Door.position);
-                    }
+                    list.Add(elevator.Door.position);
                 }
 
                 bool flag = false;

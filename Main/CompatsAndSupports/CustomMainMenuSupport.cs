@@ -7,14 +7,24 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
     [ConditionalPatchMod("pixelguy.pixelmodding.baldiplus.custommainmenusapi")]
     public class CustomMainMenuSupport
     {
-        public static string localized = "Men_BaldiTimeMenu";
-        public static Sprite? sprite;
-        //public static SoundObject sound;
-        public static string midi = "custom_TitlePEPBRMG";
+        internal static string localized = "Men_BaldiTimeMenu";
 
-        public static void Setup()
+        internal static Sprite? sprite;
+
+        //public static SoundObject sound;
+
+        internal static string midi = "custom_BT_Title";
+
+        internal static void Setup()
         {
-            MainMenuObject.CreateMenuObject(localized, sprite, midi);
+            if (midi == "custom_BT_Title")
+            {
+                MainMenuObject.CreateMenuObject(localized, sprite, midi);
+            }
+            else
+            {
+                MainMenuObject.CreateMenuObject(localized, sprite);
+            }
         }
     }
 }

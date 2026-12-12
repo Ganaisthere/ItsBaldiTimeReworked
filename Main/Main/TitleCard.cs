@@ -194,9 +194,23 @@ namespace ItsBaldiTimeReworked.Main
             baseGameManager.Ec.PauseEnvironment(false);
             coreGameManager.disablePause = false;
 
-            if (Other.ShouldBTPlayMus(baseGameManager))
+            if (Other.ShouldBTPlayMus(baseGameManager) && BaldiTimeManager.Instance != null)
             {
-                BaldiTimeManager.Instance.PlaySpoopMusic();
+                if (BasePlugin.Instance.ConfigAlwaysWarTimer.Value && CustomAudioPlayer.Instance != null)
+                {
+                    if (!Other.ShouldBTSpawnNpcs(baseGameManager))
+                    {
+                        AudioClip clip = Other.GetClipFromAssetManWithPacksCompats("BT_War");
+                        if (clip.length > 0.5f)
+                        {
+                            CustomAudioPlayer.Instance.Play(clip, true, false);
+                        }
+                    }
+                }
+                else
+                {
+                    BaldiTimeManager.Instance.PlaySpoopMusic();
+                }
             }
 
             timer = 0f;

@@ -15,11 +15,17 @@ namespace ItsBaldiTimeReworked.Main
         public float VolumeMax => BasePlugin.Instance.ConfigMusicVolume.Value / 10f;
         public List<IEnumerator> enumerators = new List<IEnumerator>();
         public bool isFadeing = false;
+        public IEnumerator? queue;
 
         public void Awake()
         {
             Initialize();
             Instance = this;
+        }
+
+        public void Ondestroy()
+        {
+            Singleton<MusicManager>.Instance.SetMidiVolume(1f);
         }
 
         public void Initialize()
@@ -108,6 +114,10 @@ namespace ItsBaldiTimeReworked.Main
         {
             if (audioClip1 != null && audioClip2 != null && audioSource1 != null && audioSource2 != null)
             {
+                if (queue != null)
+                {
+                    StopCoroutine(queue);
+                }
                 if (fade)
                 {
                     if (idk == 1)
@@ -115,13 +125,15 @@ namespace ItsBaldiTimeReworked.Main
                         idk = 2;
                         StartCoroutineIguess(FadeIn(audioSource2));
                         StartCoroutineIguess(FadeOut(audioSource1));
-                        StartCoroutineIguess(QueueAction(audioClip1, audioClip2, audioSource2));
+                        queue = QueueAction(audioClip1, audioClip2, audioSource2);
+                        StartCoroutineIguess(queue);
                     }
                     else
                     {
                         idk = 1;
                         StartCoroutineIguess(FadeIn(audioSource1));
                         StartCoroutineIguess(FadeOut(audioSource2));
+                        queue = QueueAction(audioClip1, audioClip2, audioSource2);
                         StartCoroutineIguess(QueueAction(audioClip1, audioClip2, audioSource1));
                     }
                 }
@@ -131,7 +143,8 @@ namespace ItsBaldiTimeReworked.Main
                     Stop();
                     audioSource1.volume = 1f * VolumeMax;
                     audioSource2.volume = 1f * VolumeMax;
-                    StartCoroutineIguess(QueueAction(audioClip1, audioClip2, audioSource1));
+                    queue = QueueAction(audioClip1, audioClip2, audioSource1);
+                    StartCoroutineIguess(queue);
                 }
             }
         }
@@ -201,16 +214,19 @@ namespace ItsBaldiTimeReworked.Main
                         {
                             audioSource2.volume = 1f * VolumeMax;
                             audioSource1.volume = 0f;
+                            Singleton<MusicManager>.Instance.SetMidiVolume(0f);
                         }
                         else if (dist <= 50f)
                         {
                             audioSource2.volume = (1f - (dist - 20f) / 30f) * VolumeMax;
                             audioSource1.volume = ((dist - 20f) / 30f) * VolumeMax;
+                            Singleton<MusicManager>.Instance.SetMidiVolume((dist - 20f) / 30f);
                         }
                         else
                         {
                             audioSource2.volume = 0f;
                             audioSource1.volume = 1f * VolumeMax;
+                            Singleton<MusicManager>.Instance.SetMidiVolume(1f);
                         }
                         yield return null;
                     }
@@ -234,16 +250,19 @@ namespace ItsBaldiTimeReworked.Main
                         {
                             audioSource1.volume = 1f * VolumeMax;
                             audioSource2.volume = 0f;
+                            Singleton<MusicManager>.Instance.SetMidiVolume(0f);
                         }
                         else if (dist <= 50f)
                         {
                             audioSource1.volume = (1f - (dist - 20f) / 30f) * VolumeMax;
                             audioSource2.volume = ((dist - 20f) / 30f) * VolumeMax;
+                            Singleton<MusicManager>.Instance.SetMidiVolume((dist - 20f) / 30f);
                         }
                         else
                         {
                             audioSource1.volume = 0f;
                             audioSource2.volume = 1f * VolumeMax;
+                            Singleton<MusicManager>.Instance.SetMidiVolume(1f);
                         }
                         yield return null;
                     }
@@ -253,6 +272,7 @@ namespace ItsBaldiTimeReworked.Main
                 {
                     i.gameObject.SetActive(false);
                 }
+                Singleton<MusicManager>.Instance.SetMidiVolume(1f);
             }
             yield break;
         }
@@ -307,12 +327,17 @@ namespace ItsBaldiTimeReworked.Main
 
         private IEnumerator QueueAction(AudioClip audioClip1, AudioClip audioClip2, AudioSource audioSource)
         {
+            var old = queue;
             PlayAudioClip(audioClip1, false, audioSource);
             while (audioSource.isPlaying || (AudioListener.pause && !audioSource.ignoreListenerPause))
             {
                 yield return null;
             }
-            PlayAudioClip(audioClip2, true, audioSource);
+            if (queue == old)
+            {
+                PlayAudioClip(audioClip2, true, audioSource);
+                queue = null;
+            }
             yield break;
         }
     }
