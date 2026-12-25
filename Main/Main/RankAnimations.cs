@@ -47,7 +47,7 @@ namespace ItsBaldiTimeReworked.Main
                     }
                 }
 
-                for (int i = 1; i <= 5; i++)
+                for (int i = 1; i <= 6; i++)
                 {
                     if (BaldiTimeManager.Instance.lap >= i)
                     {

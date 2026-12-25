@@ -46,7 +46,7 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             AA("Lap3", AchievementSection.Events, AchievementRarity.Uncommon);
             AA("Lap4", AchievementSection.Events, AchievementRarity.Uncommon);
             AA("Lap5", AchievementSection.Events, AchievementRarity.Rare);
-            //AA("Lap6", AchievementSection.Events, AchievementRarity.Rare);
+            AA("Lap6", AchievementSection.Events, AchievementRarity.Rare);
             //AA("Lap7", AchievementSection.Events, AchievementRarity.Epic);
             //AA("Lap8", AchievementSection.Events, AchievementRarity.Epic);
             //AA("Lap9", AchievementSection.Events, AchievementRarity.Legendary);
