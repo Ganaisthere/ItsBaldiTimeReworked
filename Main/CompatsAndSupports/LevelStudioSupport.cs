@@ -1,9 +1,12 @@
-﻿using MTM101BaldAPI;
+﻿using ItsBaldiTimeReworked.NpcsItemsRoomsAndMore;
+using MTM101BaldAPI;
 using PlusLevelStudio;
 using PlusLevelStudio.Editor;
 using PlusLevelStudio.Editor.Tools;
 using PlusStudioLevelFormat;
+using System;
 using UnityEngine;
+using static Mono.Security.X509.X520;
 
 namespace ItsBaldiTimeReworked.CompatsAndSupports
 {
@@ -12,12 +15,24 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
     {
         internal static void Setup()
         {
-            //EditorInterface.AddNPCVisual("LapPortal", BasePlugin.AssetMan.Get<NPC>("LapPortal"));
-            EditorInterface.AddNPCVisual("Toppin", BasePlugin.AssetMan.Get<NPC>("Toppin"));
-            EditorInterface.AddNPCVisual("BaldiFace", BasePlugin.AssetMan.Get<NPC>("BaldiFace"));
-            EditorInterface.AddNPCVisual("FileName2", BasePlugin.AssetMan.Get<NPC>("FileName2"));
-            EditorInterface.AddNPCVisual("CrazyBaby", BasePlugin.AssetMan.Get<NPC>("CrazyBaby"));
-            EditorInterface.AddNPCVisual("BaldiWhenTimeOut", BasePlugin.AssetMan.Get<NPC>("BaldiWhenTimeOut"));
+            void AddNPCVisual(string name)
+            {
+                EditorInterface.AddNPCVisual(name, BasePlugin.AssetMan.Get<NPC>(name));
+            }
+            //AddNPCVisual("LapPortal");
+            AddNPCVisual("Toppin");
+            AddNPCVisual("BaldiFace");
+            AddNPCVisual("FileName2");
+            AddNPCVisual("CrazyBaby");
+            AddNPCVisual("BaldiWhenTimeOut");
+            AddNPCVisual("BaldloonRed");
+
+            void AddObjectVisual(string name)
+            {
+                EditorInterface.AddObjectVisual(name, BasePlugin.AssetMan.Get<GameObject>(name), true);
+            }
+            AddObjectVisual("SecretEyes");
+            AddObjectVisual("SecretEyesLinked");
 
             LevelStudioPlugin.Instance.selectableTextures.Add("BT_SecretRoomTile_Ceil");
             LevelStudioPlugin.Instance.selectableTextures.Add("BT_SecretRoomTile_Floor");
@@ -42,16 +57,17 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             AddItemObject("BaldiClock");
 
             //NPC
-            void AddNPC(string npc, string icon)
+            void AddNPC(string npc)
             {
-                EditorInterfaceModes.AddToolToCategory(mode, "npcs", new NPCTool(npc, BasePlugin.AssetMan.Get<Sprite>(icon)));
+                EditorInterfaceModes.AddToolToCategory(mode, "npcs", new NPCTool(npc, BasePlugin.AssetMan.Get<Sprite>($"BT_Editor_Npc_{npc}")));
             }
-            //AddNpc("LapPortal", "npc_lapportal");
-            AddNPC("Toppin", "BT_npc_toppin");
-            AddNPC("BaldiFace", "BT_npc_baldiface");
-            AddNPC("FileName2", "BT_npc_filename2");
-            AddNPC("CrazyBaby", "BT_npc_crazybaby");
-            AddNPC("BaldiWhenTimeOut", "BT_npc_baldiwhentimeout");
+            //AddNpc("LapPortal");
+            AddNPC("Toppin");
+            AddNPC("BaldiFace");
+            AddNPC("FileName2");
+            AddNPC("CrazyBaby");
+            AddNPC("BaldiWhenTimeOut");
+            AddNPC("BaldloonRed");
 
             //Poster
             void AddNpcPoster(string npc)
@@ -64,13 +80,22 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             AddNpcPoster("FileName2");
             AddNpcPoster("CrazyBaby");
             AddNpcPoster("BaldiWhenTimeOut");
+            AddNpcPoster("BaldloonRed");
+
+            //Objects
+            void AddObjects(string @object, string sprite)
+            {
+                EditorInterfaceModes.AddToolToCategory(mode, "objects", new ObjectTool(@object, BasePlugin.AssetMan.Get<Sprite>(sprite)));
+            }
+            AddObjects("SecretEyes", "BT_Editor_Object_SecretEyes");
+            AddObjects("SecretEyesLinked", "BT_Editor_Object_SecretEyesLinked");
 
             //Rooms
-            void AddRoom(string room, string icon)
+            void AddRoom(string room)
             {
-                EditorInterfaceModes.AddToolToCategory(mode, "rooms", new RoomTool(room, BasePlugin.AssetMan.Get<Sprite>(icon)));
+                EditorInterfaceModes.AddToolToCategory(mode, "rooms", new RoomTool(room, BasePlugin.AssetMan.Get<Sprite>($"BT_Editor_Room_{room}")));
             }
-            AddRoom("SecretRoom", "BT_room_secret");
+            AddRoom("SecretRoom");
         }
     }
 }

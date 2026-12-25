@@ -1,5 +1,4 @@
-﻿using MTM101BaldAPI.AssetTools;
-using System.Linq;
+﻿using System.Linq;
 using UnityEngine;
 
 namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
@@ -90,6 +89,29 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         }
     }
 
+    public class FileName2_Attack : FileName2_StateBase
+    {
+        public FileName2_Attack(FileName2 me) : base(me)
+        {
+            fileName2 = me;
+        }
+
+        public override void OnStateTriggerStay(Entity otherEntity, Collider other, bool validCollision)
+        {
+
+        }
+
+        public override void Hear(GameObject source, Vector3 position, int value)
+        {
+
+        }
+
+        public override void Update()
+        {
+
+        }
+    }
+
     public class FileName2_ChasingPlayer : FileName2_StateBase
     {
         public int isHasNoiseBiggerThan112 = 0;
@@ -102,18 +124,18 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         {
             base.Enter();
             isHasNoiseBiggerThan112 = 0;
+            PlayerManager[] players = Object.FindObjectsOfType<PlayerManager>();
+            int m = 0;
+            for (int n = 0; n < players.Length; n++)
+            {
+                if (players[n] == players.Min())
+                {
+                    m = n;
+                    break;
+                }
+            }
             if (!npc.Navigator.HasDestination)
             {
-                PlayerManager[] players = Object.FindObjectsOfType<PlayerManager>();
-                int m = 0;
-                for (int n = 0; n < players.Length; n++)
-                {
-                    if (players[n] == players.Min())
-                    {
-                        m = n;
-                        break;
-                    }
-                }
                 ChangeNavigationState(new NavigationState_TargetPosition(npc, 63, players[m].transform.position));
             }
         }

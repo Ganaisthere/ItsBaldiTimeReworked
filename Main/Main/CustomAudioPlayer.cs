@@ -9,13 +9,13 @@ namespace ItsBaldiTimeReworked.Main
     {
         public static CustomAudioPlayer? Instance { get; internal set; }
 
-        public AudioSource? audioSource1;
-        public AudioSource? audioSource2;
+        public AudioSource? audioSource1, audioSource2, audioSourceSecret;
         public int idk = 1;
         public float VolumeMax => BasePlugin.Instance.ConfigMusicVolume.Value / 10f;
         public List<IEnumerator> enumerators = new List<IEnumerator>();
         public bool isFadeing = false;
         public IEnumerator? queue;
+        public bool isPlayingSecrctRoomMusic = false;
 
         public void Awake()
         {
@@ -33,19 +33,20 @@ namespace ItsBaldiTimeReworked.Main
             idk = 1;
             isFadeing = false;
 
-            audioSource1 = gameObject.AddComponent<AudioSource>();
-            audioSource1.playOnAwake = false;
-            audioSource1.spatialBlend = 0f;
-            audioSource1.ignoreListenerPause = false;
-            audioSource1.volume = 1f * VolumeMax;
-            audioSource1.ignoreListenerVolume = false;
+            AudioSource Fast()
+            {
+                var audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+                audioSource.spatialBlend = 0f;
+                audioSource.ignoreListenerPause = false;
+                audioSource.volume = 1f * VolumeMax;
+                audioSource.ignoreListenerVolume = false;
+                return audioSource;
+            }
 
-            audioSource2 = gameObject.AddComponent<AudioSource>();
-            audioSource2.playOnAwake = false;
-            audioSource2.spatialBlend = 0f;
-            audioSource2.ignoreListenerPause = false;
-            audioSource2.volume = 1f * VolumeMax;
-            audioSource2.ignoreListenerVolume = false;
+            audioSource1 = Fast();
+            audioSource2 = Fast();
+            audioSourceSecret = Fast();
 
             enumerators = new List<IEnumerator>();
         }
@@ -76,6 +77,35 @@ namespace ItsBaldiTimeReworked.Main
         {
             enumerators.Add(enumerator);
             StartCoroutine(enumerator);
+        }
+
+        public void UpdateSecretMus(bool start)
+        {
+            if (audioSource1 == null || audioSource2 == null || audioSourceSecret == null || BaldiTimeManager.AllSecretRoomMusics.Count < 0)
+            {
+                return;
+            }
+            if (start)
+            {
+                if (!isPlayingSecrctRoomMusic)
+                {
+                    Singleton<MusicManager>.Instance.PauseMidi(true);
+                    isPlayingSecrctRoomMusic = true;
+                    audioSource1.Pause();
+                    audioSource2.Pause();
+                    audioSourceSecret.clip = BaldiTimeManager.AllSecretRoomMusics[Random.Range(0, BaldiTimeManager.AllSecretRoomMusics.Count - 1)];
+                    audioSourceSecret.loop = true;
+                    audioSourceSecret.Play();
+                }
+            }
+            else
+            {
+                Singleton<MusicManager>.Instance.PauseMidi(false);
+                isPlayingSecrctRoomMusic = false;
+                audioSource1.UnPause();
+                audioSource2.UnPause();
+                audioSourceSecret.Stop();
+            }
         }
 
         public void Play(AudioClip audioClip, bool isLoop = false, bool fade = false)
@@ -329,7 +359,7 @@ namespace ItsBaldiTimeReworked.Main
         {
             var old = queue;
             PlayAudioClip(audioClip1, false, audioSource);
-            while (audioSource.isPlaying || (AudioListener.pause && !audioSource.ignoreListenerPause))
+            while (audioSource.isPlaying || isPlayingSecrctRoomMusic || (AudioListener.pause && !audioSource.ignoreListenerPause))
             {
                 yield return null;
             }

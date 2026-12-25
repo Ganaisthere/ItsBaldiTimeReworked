@@ -33,6 +33,10 @@ namespace ItsBaldiTimeReworked.Effects
             {
                 spriteRendererObj.layer = LayerMask.NameToLayer("Overlay");
             }
+            else
+            {
+                spriteRendererObj.layer = LayerMask.NameToLayer("Billboard");
+            }
             SpriteRenderer spriteRenderer = spriteRendererObj.AddComponent<SpriteRenderer>();
             spriteRenderer.sprite = ExplosionSprites[0];
             spriteRenderer.drawMode = default;

@@ -21,14 +21,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using TMPro;
 using UnityEngine;
 using static BepInEx.BepInDependency;
-using static ItsBaldiTimeReworked.Main.TitleCard;
+using static ItsBaldiTimeReworked.Main.TitleCardAnimations;
 
 namespace ItsBaldiTimeReworked
 {
-    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.4.0")]
+    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.5.0")]
 
     [BepInDependency("mtm101.rulerp.bbplus.baldidevapi")]
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudioloader")]
@@ -70,7 +69,7 @@ namespace ItsBaldiTimeReworked
         //----------------------------------------------------------------------
 
         public static RoomCategory SRCategory { get; internal set; }
-        public static List<WeightedRoomAsset>? WeightedSecretRoomAssets { get; internal set; }
+        public static List<WeightedRoomAsset> WeightedSecretRoomAssets { get; internal set; } = new List<WeightedRoomAsset>();
         internal static bool SOCreate = false;
 
         //----------------------------------------------------------------------
@@ -337,7 +336,9 @@ Vibration - The camera will vibrate."
             yield return "Load Some Musics...";
 
             AddTitleCards();
+            AddGameoverExtraBackGrounds();
             AddSpoopMusics();
+            AddSecretRoomMusics();
 
             yield return 1;
             yield return "Adding ItemObject: BaldiClock";
@@ -355,7 +356,10 @@ Vibration - The camera will vibrate."
                     {
                         "BaldiClock",
                         "crmp_iou_sticker_nooverride",
-                        "crmp_iou_sticker_nodisguise"
+                        "crmp_iou_sticker_nodisguise",
+                        "BT_NotRespawnInLap3+",
+                        "YTPs",
+                        "YTP"
                     })
                 .SetAsInstantUse()
                 .SetPickupSound(AssetMan.Get<SoundObject>("BT_bellcollectsmall"))
@@ -556,6 +560,66 @@ Vibration - The camera will vibrate."
             poster = fileName2.Poster;
             LevelLoaderPlugin.Instance.posterAliases.Add(poster.baseTexture.name, poster);
 
+            yield return "Adding NPC: BaldloonRed";
+
+            PosterTexture = AssetMan.Get<Texture2D>("BT_pri_baldloonred");
+            BaldloonRed baldloonRed = new NPCBuilder<BaldloonRed>(Info)
+                .SetName("BaldloonRed")
+                .SetEnum("BaldloonRed")
+                .IgnorePlayerOnSpawn()
+                .SetAudioTimescaleType(TimeScaleType.Npc)
+                .SetMetaTags(new string[]
+                    {
+                        "npp_noloot",
+                        "no_balloon_frenzy",
+                        "custom_mode_force_npc_in_list",
+                        "nhp_items_ignoreherring",
+                        "nhp_events_canteat"
+                    })
+                .AddMetaFlag(NPCFlags.StandardNoCollide | NPCFlags.NonStandardSpawn)
+                .SetWanderEnterRooms()
+                .SetPoster(PosterTexture, "PST_PRI_BaldloonRed1", "PST_PRI_BaldloonRed2")
+                .Build();
+            baldloonRed.spriteRenderer[0].sprite = AssetMan.Get<Sprite>("BT_BaldloonRed");
+            AssetMan.Add("BaldloonRed", baldloonRed);
+            LevelLoaderPlugin.Instance.npcAliases.Add("BaldloonRed", baldloonRed);
+            poster = baldloonRed.Poster;
+            LevelLoaderPlugin.Instance.posterAliases.Add(poster.baseTexture.name, poster);
+
+            yield return 1;
+            yield return "Building GameObject: SecretEyes";
+
+            var SecretEyes_Obj = new GameObject("SecretEyes");
+            var collider = SecretEyes_Obj.AddComponent<CapsuleCollider>();
+            collider.radius = 3f;
+            collider.isTrigger = true;
+            var renderer = new GameObject("SpriteRenderer").AddComponent<SpriteRenderer>();
+            renderer.transform.SetParent(SecretEyes_Obj.transform);
+            renderer.transform.localPosition = new Vector3(0f, 4f, 0f);
+            renderer.sprite = AssetMan.Get<Sprite>("BT_SecretEyes_Open");
+            renderer.material = AssetFinder.FindOfTypeWithName<Material>("SpriteStandard_Billboard", true);
+            renderer.gameObject.layer = LayerMask.NameToLayer("Billboard");
+            var SecretEyes = SecretEyes_Obj.AddComponent<SecretEyes>();
+            SecretEyes.open = AssetMan.Get<Sprite>("BT_SecretEyes_Open");
+            SecretEyes.closed = AssetMan.Get<Sprite>("BT_SecretEyes_Closed");
+            SecretEyes.Renderer = renderer;
+            SecretEyes_Obj.ConvertToPrefab(false);
+
+            AssetMan.Add("SecretEyes", SecretEyes_Obj);
+            LevelLoaderPlugin.Instance.basicObjects.Add("SecretEyes", SecretEyes_Obj);
+
+            yield return 1;
+            yield return "Building GameObject: SecretEyesButAutoSpawnLinkedSecretEyes";
+
+            var SecretEyesButAutoSpawnLinkedSecretEyes_Obj = Instantiate(SecretEyes_Obj);
+            SecretEyesButAutoSpawnLinkedSecretEyes_Obj.name = "SecretEyesButAutoSpawnLinkedSecretEyes";
+            var SecretEyesButAutoSpawnLinkedSecretEyes = SecretEyesButAutoSpawnLinkedSecretEyes_Obj.GetComponent<SecretEyes>();
+            SecretEyesButAutoSpawnLinkedSecretEyes.autoSpawnLinkedSecretEyes = true;
+            SecretEyesButAutoSpawnLinkedSecretEyes_Obj.ConvertToPrefab(false);
+
+            AssetMan.Add("SecretEyesLinked", SecretEyesButAutoSpawnLinkedSecretEyes_Obj);
+            LevelLoaderPlugin.Instance.basicObjects.Add("SecretEyesLinked", SecretEyesButAutoSpawnLinkedSecretEyes_Obj);
+
             yield return 1;
             yield return "Adding Room: SecretRoom";
 
@@ -585,7 +649,7 @@ Vibration - The camera will vibrate."
             SRCategory = EnumExtensions.ExtendEnum<RoomCategory>("SecretRoom");
             RoomSettings SecretRoomSettings = new RoomSettings(SRCategory, RoomType.Room, Color.clear, SRD)
             {
-                container = secretRoomFunctionContainer
+                container = secretRoomFunctionContainer,
             };
 
             LevelLoaderPlugin.Instance.roomSettings.Add("SecretRoom", SecretRoomSettings);
@@ -622,14 +686,75 @@ Vibration - The camera will vibrate."
                 .Build();
             AssetMan.Add("BaldiTimeBaseGameManager", BTBgm);
 
-            yield return 1;
-            yield return "Loading Midis...";
-
             if (Other.CLC("mtm101.rulerp.baldiplus.levelstudio"))
             {
                 yield return "Adding Level Studio Support...";
                 LevelStudioSupport.Setup();
             }
+
+            yield return 1;
+            yield return "Other Stuffs...";
+
+            void AddDeSpawnInLap3Tags(Character[] characters)
+            {
+                foreach (var m in characters)
+                {
+                    var n = NPCMetaStorage.Instance.FindAll(x => x.character == m);
+                    foreach (var i in n)
+                    {
+                        i?.tags.Add("BT_DeSpawnInLap3+");
+                    }
+                }
+            }
+
+            AddDeSpawnInLap3Tags( new Character[] {
+                Character.Beans,
+                Character.Bully,
+                Character.Chalkles,
+                Character.Cumulo,
+                Character.DrReflex,
+                Character.LookAt,
+                Character.Playtime,
+                Character.Pomp,
+                Character.Prize,
+                Character.Sweep
+                });
+
+            void AddNotRespawnInLap3Tags(Items[] items)
+            {
+                foreach (var m in items)
+                {
+                    var n = ItemMetaStorage.Instance.FindAll(x => x.value.itemType == m);
+                    foreach (var i in n)
+                    {
+                        i?.tags.Add("BT_NotRespawnInLap3+");
+                    }
+                }
+            }
+
+            AddNotRespawnInLap3Tags(new Items[] {
+                Items.Boots,
+                Items.BusPass,
+                Items.CircleKey,
+                Items.HexagonKey,
+                Items.lostItem0,
+                Items.lostItem1,
+                Items.lostItem2,
+                Items.lostItem3,
+                Items.lostItem4,
+                Items.lostItem5,
+                Items.lostItem6,
+                Items.lostItem7,
+                Items.lostItem8,
+                Items.lostItem9,
+                Items.Map,
+                Items.PentagonKey,
+                Items.Points,
+                Items.Scissors,
+                Items.SquareKey,
+                Items.TriangleKey,
+                Items.WeirdKey
+                });
 
             yield break;
         }
@@ -646,7 +771,7 @@ Vibration - The camera will vibrate."
                         name = "BT_SecretRoom",
                         maxRooms = 3,
                         minRooms = 3,
-                        stickToHallChance = 0.5f,
+                        stickToHallChance = 0f,
                         ceilingTexture = new WeightedTexture2D[]
                         {
                             new WeightedTexture2D()
@@ -718,6 +843,26 @@ Vibration - The camera will vibrate."
             Class.minRooms = 5;
 
             AssetMan.Add("BT_Monday_1", BT_Monday_1);
+        }
+
+        internal void AddGameoverExtraBackGrounds()
+        {
+            GameoverAnimations.GameoverExtraBackGrounds.Clear();
+            string path = Path.Combine(AssetLoader.GetModPath(this), "GameoverExtraBackGrounds");
+            Directory.CreateDirectory(path);
+            foreach (var i in Directory.GetFiles(path, "*.png", SearchOption.TopDirectoryOnly))
+            {
+                try
+                {
+                    var add = AssetLoader.SpriteFromFile(i, new Vector2(0.5f, 0.5f), 100f);
+                    GameoverAnimations.GameoverExtraBackGrounds.Add(add);
+                }
+                catch (Exception ex)
+                {
+                    Log($"Failed to add custom GameoverExtraBackGrounds Image - {Path.GetFileName(i)}");
+                    Log(ex, 2);
+                }
+            }
         }
 
         internal void AddTitleCards()
@@ -806,6 +951,28 @@ Vibration - The camera will vibrate."
                 string midiname = AssetLoader.MidiFromFile(i, Path.GetFileNameWithoutExtension(i));
                 Log($"Loading Spoop Music: {Path.GetFileName(i)}");
                 BaldiTimeManager.AllSpoopMusics.Add(midiname, null);
+            }
+        }
+
+        internal void AddSecretRoomMusics()
+        {
+            string path = Path.Combine(AssetLoader.GetModPath(this), "SecretRoomMusics");
+            BaldiTimeManager.AllSecretRoomMusics.Clear();
+            Directory.CreateDirectory(path);
+            foreach (var i in Directory.GetFiles(path, "*.ogg", SearchOption.TopDirectoryOnly))
+            {
+                BaldiTimeManager.AllSecretRoomMusics.Add(AssetLoader.AudioClipFromFile(i));
+                Log($"Loading SecretRoom Music: {Path.GetFileName(i)}");
+            }
+            foreach (var i in Directory.GetFiles(path, "*.wav", SearchOption.TopDirectoryOnly))
+            {
+                BaldiTimeManager.AllSecretRoomMusics.Add(AssetLoader.AudioClipFromFile(i));
+                Log($"Loading SecretRoom Music: {Path.GetFileName(i)}");
+            }
+            foreach (var i in Directory.GetFiles(path, "*.mp3", SearchOption.TopDirectoryOnly))
+            {
+                BaldiTimeManager.AllSecretRoomMusics.Add(AssetLoader.AudioClipFromFile(i));
+                Log($"Loading SecretRoom Music: {Path.GetFileName(i)}");
             }
         }
 

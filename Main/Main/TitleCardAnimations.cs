@@ -7,11 +7,11 @@ using UnityEngine.UI;
 
 namespace ItsBaldiTimeReworked.Main
 {
-    public class TitleCard : MonoBehaviour
+    public class TitleCardAnimations : MonoBehaviour
     {
         public sealed class TitleCardThings
         {
-            public string? TitleCardName = "NoName";
+            public string TitleCardName = "NoName";
             public Sprite? TitleCardBackSprite;
             public Sprite? TitleCardTitleSprite;
             public SoundObject? TitleCardSound;
@@ -28,6 +28,10 @@ namespace ItsBaldiTimeReworked.Main
                 return;
             }
             Canvas TitleCardCanvas = UIHelpers.CreateBlankUIScreen("TitleCard", true, true);
+            TitleCardCanvas.planeDistance = 0.31f;
+            TitleCardCanvas.additionalShaderChannels = AdditionalCanvasShaderChannels.TexCoord1 | AdditionalCanvasShaderChannels.Normal | AdditionalCanvasShaderChannels.Tangent;
+            CanvasScaler canvasScaler = TitleCardCanvas.gameObject.GetComponent<CanvasScaler>();
+            canvasScaler.referenceResolution = new Vector2(1280f, 720f);
 
             TitleCardThings titleCard;
             if (titleCardName == null)
@@ -46,10 +50,8 @@ namespace ItsBaldiTimeReworked.Main
             Image TitleCardBack = new GameObject("TitleCardBack").AddComponent<Image>();
             TitleCardBack.transform.SetParent(TitleCardCanvas.transform, false);
             TitleCardBack.rectTransform.anchoredPosition3D = Vector3.zero;
-            TitleCardBack.rectTransform.sizeDelta = new Vector2(16f, 16f);
+            TitleCardBack.rectTransform.sizeDelta = new Vector2(1280f, 720f);
             TitleCardBack.rectTransform.localScale = Vector3.one;
-            TitleCardBack.rectTransform.anchorMin = new Vector2(0f, 0f);
-            TitleCardBack.rectTransform.anchorMax = new Vector2(1f, 1f);
             if (titleCard.TitleCardBackSprite == null)
             {
                 TitleCardBack.color = Color.clear;
@@ -62,10 +64,8 @@ namespace ItsBaldiTimeReworked.Main
             Image TitleCardTitle = new GameObject("TitleCardTitle").AddComponent<Image>();
             TitleCardTitle.transform.SetParent(TitleCardCanvas.transform, false);
             TitleCardTitle.rectTransform.anchoredPosition3D = Vector3.zero;
-            TitleCardTitle.rectTransform.sizeDelta = new Vector2(16f, 16f);
+            TitleCardTitle.rectTransform.sizeDelta = new Vector2(1280f, 720f);
             TitleCardTitle.rectTransform.localScale = Vector3.one;
-            TitleCardTitle.rectTransform.anchorMin = new Vector2(0f, 0f);
-            TitleCardTitle.rectTransform.anchorMax = new Vector2(1f, 1f);
             if (titleCard.TitleCardBackSprite == null)
             {
                 TitleCardTitle.color = Color.clear;
@@ -83,7 +83,7 @@ namespace ItsBaldiTimeReworked.Main
             Flash.rectTransform.anchorMin = new Vector2(0f, 0f);
             Flash.rectTransform.anchorMax = new Vector2(1f, 1f);
 
-            TitleCard me = TitleCardCanvas.gameObject.AddComponent<TitleCard>();
+            TitleCardAnimations me = TitleCardCanvas.gameObject.AddComponent<TitleCardAnimations>();
             me.coreGameManager = coreGameManager;
             me.baseGameManager = baseGameManager;
             me.Flash = Flash;

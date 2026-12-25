@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+﻿using ItsBaldiTimeReworked.Effects;
 using ItsBaldiTimeReworked.NpcsItemsRoomsAndMore;
 using ItsBaldiTimeReworked.OtherStuff;
 using ItsBaldiTimeReworked.Patches;
@@ -21,6 +21,7 @@ namespace ItsBaldiTimeReworked.Main
     {
         public static BaldiTimeManager? Instance { get; internal set; }
         public static Dictionary<string, AudioClip?> AllSpoopMusics = new Dictionary<string, AudioClip?>();
+        public static List<AudioClip> AllSecretRoomMusics = new List<AudioClip>();
         public static List<string> ranks = new List<string>() { "D", "C", "B", "A", "S", "P", "L", "X" };
         public static CoreGameManager? Cgm => Singleton<CoreGameManager>.Instance;
         public static BaseGameManager? Bgm => Singleton<BaseGameManager>.Instance;
@@ -59,7 +60,7 @@ namespace ItsBaldiTimeReworked.Main
         public int secretRoomTotal = 0;
         public List<CustomNotebookSprites> allCustomNotebooks = new List<CustomNotebookSprites>();
         public bool spawnedBaldiClock = false;
-
+        public Dictionary<Pickup, ItemObject> OldPickupThings = new Dictionary<Pickup, ItemObject>();
         public bool CanGetPRank => (lap >= 2) && comboKeep && (secretRoomFound.Count >= secretRoomTotal);
 
         public static void RemoveTimeOutAndLockDoorEvent()
@@ -144,6 +145,7 @@ namespace ItsBaldiTimeReworked.Main
             secretRoomFound.Clear();
             secretRoomTotal = 0;
             allCustomNotebooks.Clear();
+            spawnedBaldiClock = false;
 
             foreach (var i in Bgm.Ec.notebooks)
             {
@@ -315,6 +317,116 @@ namespace ItsBaldiTimeReworked.Main
             {
                 StartCoroutine(WaitForLastNotebook());
             }
+
+            OldPickupThings.Clear();
+            foreach (var i in Bgm.Ec.rooms)
+            {
+                if (i.pickups != null)
+                {
+                    foreach (var pickup in i.pickups)
+                    {
+                        if (pickup.free && pickup.item != BaldiClock)
+                        {
+                            OldPickupThings.Add(pickup, pickup?.item);
+                        }
+                    }
+                }
+            }
+            if (Bgm.Ec.mainHall != null)
+            {
+                if (Bgm.Ec.mainHall.pickups != null)
+                {
+                    foreach (var pickup in Bgm.Ec.mainHall.pickups)
+                    {
+                        if (pickup.free && pickup.item != BaldiClock)
+                        {
+                            OldPickupThings.Add(pickup, pickup?.item);
+                        }
+                    }
+                }
+            }
+        }
+
+        public static void BaldiNullBabyJustStop()
+        {
+            if (Bgm == null)
+            {
+                return;
+            }
+            foreach (var i in Bgm.Ec.Npcs)
+            {
+                if (i.TryGetComponent(out BaldiFace baldiFace))
+                {
+                    baldiFace.behaviorStateMachine.ChangeState(new BaldiFace_Attack(baldiFace));
+                }
+                else if (i.TryGetComponent(out FileName2 fileName2))
+                {
+                    fileName2.behaviorStateMachine.ChangeState(new FileName2_Attack(fileName2));
+                }
+                else if (i.TryGetComponent(out CrazyBaby crazyBaby))
+                {
+                    crazyBaby.behaviorStateMachine.ChangeState(new CrazyBaby_Attack(crazyBaby));
+                }
+                else if (i.TryGetComponent(out Baldi baldi))
+                {
+                    baldi.behaviorStateMachine.ChangeState(new Baldi_Attack(baldi, baldi));
+                }
+            }
+        }
+
+        public void EndGameButPTStyle(Transform player, NPC notOnlyBaldi)
+        {
+            if (Cgm == null || player == null || notOnlyBaldi == null)
+            {
+                return;
+            }
+            Time.timeScale = 0f;
+            BaldiTimeActions.StopAllMusOnce(true);
+            Cgm.disablePause = true;
+            Cgm.GetCamera(0).UpdateTargets(notOnlyBaldi.transform, 0);
+            Cgm.GetCamera(0).offestPos = (player.position - notOnlyBaldi.transform.position).normalized * 2f + Vector3.up;
+            Cgm.GetCamera(0).SetControllable(value: false);
+            Cgm.GetCamera(0).matchTargetRotation = false;
+            Cgm.audMan.volumeModifier = 0.6f;
+            if (notOnlyBaldi.TryGetComponent(out Baldi baldi))
+            {
+                Cgm.audMan.PlaySingle(WeightedSelection<SoundObject>.RandomSelection(baldi.loseSounds));
+            }
+            else
+            {
+                Cgm.audMan.PlaySingle(Other.GetRandomDeathSound());
+            }
+            BaldiNullBabyJustStop();
+            Singleton<InputManager>.Instance.Rumble(1f, 2f);
+            StartCoroutine(EndSequenceButPTStyle());
+        }
+
+        public IEnumerator EndSequenceButPTStyle()
+        {
+            if (Cgm == null)
+            {
+                yield break;
+            }
+
+            var oldColor = Shader.GetGlobalColor("_SkyboxColor");
+
+            float time = 1f;
+            Shader.SetGlobalColor("_SkyboxColor", Color.black);
+            while (time > 0f)
+            {
+                time -= Time.unscaledDeltaTime;
+                Cgm.GetCamera(0).camCom.farClipPlane = 500f * time;
+                Cgm.GetCamera(0).billboardCam.farClipPlane = 500f * time;
+                yield return null;
+            }
+            Cgm.GetCamera(0).camCom.farClipPlane = 1000f;
+            Cgm.GetCamera(0).billboardCam.farClipPlane = 1000f;
+            Cgm.GetCamera(0).StopRendering(val: true);
+            Cgm.audMan.FlushQueue(endCurrent: true);
+            AudioListener.pause = true;
+            GameoverAnimations.Setup().Play();
+            Shader.SetGlobalColor("_SkyboxColor", Color.black);
+            //Shader.SetGlobalColor("_SkyboxColor", oldColor);
         }
 
         public void HappyBaldiWillDoThat(bool teltportBaldiToOffice = true, HappyBaldi? happyBaldi = null)
@@ -518,7 +630,7 @@ namespace ItsBaldiTimeReworked.Main
             }
             lap++;
 
-            (Bgm.Ec.ElevatorManager.ReflectionGetVariable("brokenElevators") as List<Elevator>).Clear();
+            Bgm.Ec.ElevatorManager.ReflectionGetVariableAs<List<Elevator>>("brokenElevators").Clear();
             Bgm.Ec.ElevatorManager.ReflectionSetVariable("foundOutOfOrderElevators", 0);
 
             foreach (RoomController room in Bgm.Ec.rooms)
@@ -571,13 +683,19 @@ namespace ItsBaldiTimeReworked.Main
             }
             else
             {
+                Cgm.GetPlayer(0).plm.AddStamina(Cgm.GetPlayer(0).plm.StaminaMax, true);
                 foreach (NPC npc in Bgm.Ec.Npcs)
                 {
                     if (npc.TryGetComponent(out BaldiFace face))
                     {
                         face.behaviorStateMachine.ChangeState(new BaldiFace_Wait(face, false));
                     }
+                    else if (npc.TryGetComponent(out Baldi baldi))
+                    {
+                        baldi.Distract();
+                    }
                 }
+                Bgm.Ec.MakeNoise(Cgm.GetPlayer(0).gameObject, Cgm.GetPlayer(0).transform.position, 64, false);
                 if (Cgm.inventoryChallenge)
                 {
                     Cgm.GetPlayer(0).itm.ResetMaxItem();
@@ -599,10 +717,7 @@ namespace ItsBaldiTimeReworked.Main
                 {
                     StartCoroutine(WaitUntilTimeGoesTo60Seconds());
                     StartCoroutine(BaldiTimeCostPoints());
-                    if (BaldiTimeHudManager.Instance != null)
-                    {
-                        BaldiTimeHudManager.Instance.StartCoroutine(BaldiTimeHudManager.Instance.TimerBarRaise());
-                    }
+                    BaldiTimeHudManager.Instance?.StartCoroutine(BaldiTimeHudManager.Instance.TimerBarRaise());
                 }
             }
 
@@ -679,7 +794,28 @@ namespace ItsBaldiTimeReworked.Main
                     {
                         room.SetPower(false);
                     }
-                }/*
+                }
+                List<NPC> booms = new List<NPC>();
+                foreach (var i in Bgm.Ec.Npcs)
+                {
+                    var npcmeta = NPCMetaStorage.Instance.Get(i);
+                    if (npcmeta != null)
+                    {
+                        if (npcmeta.tags.Contains("BT_DeSpawnInLap3+"))
+                        {
+                            booms.Add(i);
+                        }
+                    }
+                }
+                while (booms.Count > 0)
+                {
+                    ExplosionEffect.CreateEffect(booms[0].transform.position);
+                    booms[0].Despawn();
+                    booms.RemoveAt(0);
+                }
+                
+                
+                /*
                 if (BasePlugin.Instance.ConfigAlwaysWarTimer.Value)
                 {
                     TimeOut? timeOut = FindObjectOfType<TimeOut>();
@@ -694,7 +830,36 @@ namespace ItsBaldiTimeReworked.Main
             }
             else if (lap == 4)
             {
-                IntVector2 pos = Bgm.Ec.GetBaldi() == null ? Bgm.Ec.RandomCell(false, false, true).position : Bgm.Ec.CellFromPosition(Bgm.Ec.GetBaldi().transform.position).position;
+                IntVector2 pos;
+                if (Bgm.Ec.GetBaldi() == null)
+                {
+                    List<RoomController> SpawnableRooms = new List<RoomController>();
+                    foreach (RoomController room in Bgm.Ec.rooms)
+                    {
+                        switch (room.category)
+                        {
+                            case RoomCategory.Class:
+                            case RoomCategory.Faculty:
+                            case RoomCategory.Office:
+                                SpawnableRooms.Add(room);
+                                break;
+                        }
+                    }
+                    if (SpawnableRooms.Count > 0)
+                    {
+                        int num = Random.Range(0, SpawnableRooms.Count - 1);
+                        pos = SpawnableRooms[num].RandomEntitySafeCellNoGarbage().position;
+                    }
+                    else
+                    {
+                        pos = Bgm.Ec.RandomCell(false, false, true).position;
+                    }
+                }
+                else
+                {
+                    pos = Bgm.Ec.CellFromPosition(Bgm.Ec.GetBaldi().transform.position).position;
+                }
+
                 Bgm.Ec.SpawnNPC(BasePlugin.AssetMan.Get<FileName2>("FileName2"), pos);
                 Cgm.audMan.PlaySingle(BasePlugin.AssetMan.Get<SoundObject>("BT_NullLap4Start"));
                 AddWarTimer(30f, false);
@@ -712,12 +877,49 @@ namespace ItsBaldiTimeReworked.Main
                 }
                 Bgm.Ec.SpawnNPC(BasePlugin.AssetMan.Get<CrazyBaby>("CrazyBaby"), spawnPos);
             }
-
-            if ((lap - 1) % 2 == 0 && lap > 2)
+            else if (lap == 6)
             {
+                IntVector2 spawnPos;
+                if (Bgm.Ec.GetBaldi() == null)
+                {
+                    spawnPos = Bgm.Ec.RandomCell(false, false, true).position;
+                }
+                else
+                {
+                    spawnPos = Bgm.Ec.CellFromPosition(Bgm.Ec.GetBaldi().transform.position).position;
+                }
+                Bgm.Ec.SpawnNPC(BasePlugin.AssetMan.Get<BaldloonRed>("BaldloonRed"), spawnPos);
+            }
+            if (((lap - 1) % 2 == 0 || lap >= 5) && lap > 2)
+            {
+                foreach (var i in OldPickupThings)
+                {
+                    int time = Random.Range(1, 3);
+                    if (i.Key != null && i.Value != null && time != 1)
+                    {
+                        if (i.Value.itemType != Items.None && !ItemMetaStorage.Instance.Get(i.Value).tags.Contains("BT_NotRespawnInLap3+"))
+                        {
+                            if (i.Key.item.itemType == Items.None)
+                            {
+                                i.Key.AssignItem(i.Value);
+                                i.Key.Hide(false);
+                            }
+                            else
+                            {
+                                Bgm.Ec.RespawnItemInRoom(i.Value, i.Key.transform.parent.parent.GetComponent<RoomController>());
+                            }
+                        }
+                    }
+                }
+
+                foreach (var i in FindObjectsOfType<SodaMachine>(false))
+                {
+                    i?.ResetSodaMachine();
+                }
+
                 WeightedItemObject[] itemObjects = new WeightedItemObject[]
                 {
-                    new WeightedItemObject() { selection = ItemMetaStorage.Instance.FindByEnum(Items.None).value, weight = 2 },
+                    new WeightedItemObject() { selection = ItemMetaStorage.Instance.FindByEnum(Items.None).value, weight = 6 },
                     new WeightedItemObject() { selection = ItemMetaStorage.Instance.FindByEnum(Items.DietBsoda).value, weight = 5 },
                     new WeightedItemObject() { selection = ItemMetaStorage.Instance.FindByEnum(Items.Bsoda).value, weight = 2 },
                     new WeightedItemObject() { selection = ItemMetaStorage.Instance.FindByEnum(Items.ZestyBar).value, weight = 2 },
@@ -839,8 +1041,8 @@ namespace ItsBaldiTimeReworked.Main
             TimeOut? timeOut = FindObjectOfType<TimeOut>();
             if (timeOut == null)
             {
-                timeOut = Instantiate(Resources.FindObjectsOfTypeAll<TimeOut>()[0]);
-                AccessTools.Field(typeof(RandomEvent), "ec").SetValue(timeOut, Bgm.Ec);
+                timeOut = Instantiate(Resources.FindObjectsOfTypeAll<TimeOut>()[0], Bgm.Ec.transform);
+                timeOut.ReflectionSetVariable(typeof(RandomEvent), "ec", Bgm.Ec);
             }
             Bgm.Ec.StartCoroutine(Other.StartRandomEvent(timeOut));
 
@@ -934,27 +1136,29 @@ namespace ItsBaldiTimeReworked.Main
             float timer = 0f;
             while (Bgm != null && warTimer > 0f && war)
             {
-                timer += Time.deltaTime * Bgm.Ec.EnvironmentTimeScale * Time.timeScale;
-                if (timer > 8f)
+                if (Time.timeScale > 0f)
                 {
-                    timer %= 8f;
-                }
-                float edit;
-                edit = timer / 4f;
-                if (timer > 4f)
-                {
-                    edit = (8f - timer) / 4f;
-                }
-                Color color = new Color(1f, edit, edit, 1f);
-                foreach (Cell cell in Bgm.Ec.lights)
-                {
-                    cell.lightColor = color;
-                    Bgm.Ec.UpdateLightingAtCell(cell);
-                }
-                Shader.SetGlobalColor("_SkyboxColor", color);
+                    timer += Time.deltaTime * Bgm.Ec.EnvironmentTimeScale * Time.timeScale;
+                    if (timer > 8f)
+                    {
+                        timer %= 8f;
+                    }
+                    float edit;
+                    edit = timer / 4f;
+                    if (timer > 4f)
+                    {
+                        edit = (8f - timer) / 4f;
+                    }
+                    Color color = new Color(1f, edit, edit, 1f);
+                    foreach (Cell cell in Bgm.Ec.lights)
+                    {
+                        cell.lightColor = color;
+                        Bgm.Ec.UpdateLightingAtCell(cell);
+                    }
+                    Shader.SetGlobalColor("_SkyboxColor", color);
 
-                warTimer -= Time.deltaTime * Bgm.Ec.EnvironmentTimeScale;
-
+                    warTimer -= Time.deltaTime * Bgm.Ec.EnvironmentTimeScale;
+                }
                 yield return null;
             }
             if (Bgm == null || Cgm == null || !war)
@@ -1085,41 +1289,43 @@ namespace ItsBaldiTimeReworked.Main
             {
                 return;
             }
-            List<string> BlackList = new List<string>()
+            try
             {
-                //Mimicry... Never Mind Maybe It's Broken At My Side.
-                "RMSInBBPlusRewrite.Misc.MusicMachine"
-            };
-            if (BlackList.Contains(activity.GetType().Name))
-            {
-                BasePlugin.LogStatic("This activity can't reset, Because it is on the blacklist: " + activity.GetType().Name, 1);
+                activity.InstantReset();
             }
-            else
+            catch (Exception Ex)
             {
-                try
+                BasePlugin.LogStatic("This activity may not restart properly: " + activity.GetType().Name, 1);
+                BasePlugin.LogStatic(Ex, 2);
+            }
+            if (!poweredRooms.Contains(activity.room))
+            {
+                activity.room.SetPower(true);
+            }
+            if (BaldiTimeManager.Instance != null)
+            {
+                if (activity.GetType() != typeof(NoActivity) && BaldiTimeManager.Instance.lap >= 3)
                 {
-                    activity.InstantReset();
-                    if (!poweredRooms.Contains(activity.room))
+                    activity.Completed(0, false);
+                    if (activity.TryGetComponent(out BalloonBuster balloonBuster))
                     {
-                        activity.room.SetPower(true);
-                    }
-                    if (BaldiTimeManager.Instance != null)
-                    {
-                        if (activity.GetType() != typeof(NoActivity) && BaldiTimeManager.Instance.lap >= 3)
+                        var balloon = balloonBuster.ReflectionGetVariableAs<BalloonBusterBalloon[]>("balloon");
+                        if (balloon != null)
                         {
-                            activity.Completed(0, false);
+                            foreach (var i in balloon)
+                            {
+                                if (i != null)
+                                {
+                                    i.Pop(true);
+                                }
+                            }
                         }
                     }
                 }
-                catch (Exception Ex)
-                {
-                    BasePlugin.LogStatic("This activity may not restart properly: " + activity.GetType().Name, 1);
-                    BasePlugin.LogStatic(Ex, 2);
-                }
-                if ((!activity.IsCompleted && !activity.InBonusMode && activity.ReflectionGetVariableAs<Notebook>("notebook").hidden) || !activity.ReflectionGetVariableAs<Notebook>("notebook").hidden)
-                {
-                    baseGameManager.AddNotebookTotal(1);
-                }
+            }
+            if ((!activity.IsCompleted && !activity.InBonusMode && activity.ReflectionGetVariableAs<Notebook>("notebook").hidden) || !activity.ReflectionGetVariableAs<Notebook>("notebook").hidden)
+            {
+                baseGameManager.AddNotebookTotal(1);
             }
         }
     }

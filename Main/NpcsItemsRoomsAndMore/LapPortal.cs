@@ -1,8 +1,6 @@
 ﻿using ItsBaldiTimeReworked.Main;
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
@@ -27,8 +25,10 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
             lapPortal = me;
         }
     }
+
     public class LapPortal_WaitForPlayerTouch : LapPortal_StateBase
     {
+        public float lapMax = 6;
         public LapPortal_WaitForPlayerTouch(LapPortal me) : base(me)
         {
             lapPortal = me;
@@ -41,7 +41,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         public override void Update()
         {
             base.Update();
-            if (BaldiTimeManager.Instance.lap > 0 && BaldiTimeManager.Instance.lap < 5 && BaldiTimeManager.Instance.itsBaldiTime && Singleton<BaseGameManager>.Instance.FoundNotebooks >= Singleton<BaseGameManager>.Instance.Ec.notebookTotal)
+            if (BaldiTimeManager.Instance.lap > 0 && BaldiTimeManager.Instance.lap < lapMax && BaldiTimeManager.Instance.itsBaldiTime && Singleton<BaseGameManager>.Instance.FoundNotebooks >= Singleton<BaseGameManager>.Instance.Ec.notebookTotal)
             {
                 lapPortal.spriteRenderer[0].sprite = BasePlugin.AssetMan.Get<Sprite>("BT_LapPortal_1");
             }
@@ -80,7 +80,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         public override void OnStateTriggerStay(Entity otherEntity, Collider other, bool validCollision)
         {
             base.OnStateTriggerStay(otherEntity, other, validCollision);
-            if (!validCollision || !other.CompareTag("Player") || BaldiTimeManager.Instance.enterLapAnimationPlaying || !(BaldiTimeManager.Instance.lap > 0 && BaldiTimeManager.Instance.lap < 5 && BaldiTimeManager.Instance.itsBaldiTime && Singleton<BaseGameManager>.Instance.FoundNotebooks >= Singleton<BaseGameManager>.Instance.Ec.notebookTotal))
+            if (!validCollision || !other.CompareTag("Player") || BaldiTimeManager.Instance.enterLapAnimationPlaying || !(BaldiTimeManager.Instance.lap > 0 && BaldiTimeManager.Instance.lap < lapMax && BaldiTimeManager.Instance.itsBaldiTime && Singleton<BaseGameManager>.Instance.FoundNotebooks >= Singleton<BaseGameManager>.Instance.Ec.notebookTotal))
             {
                 return;
             }
@@ -92,6 +92,8 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         public IEnumerator LapEnteringAnimation(LapPortal lapportal)
         {
             BaldiTimeManager.Instance.enterLapAnimationPlaying = true;
+
+            Singleton<CoreGameManager>.Instance.GetPlayer(0).plm.AddStamina(Singleton<CoreGameManager>.Instance.GetPlayer(0).plm.StaminaMax, true);
 
             HudManager hudManager = Singleton<CoreGameManager>.Instance.GetHud(0);
             GameObject whiteFlash_Obj = new GameObject("WhiteFlash");

@@ -1,5 +1,4 @@
 ﻿using ItsBaldiTimeReworked.Effects;
-using Rewired;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -110,6 +109,24 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                 i = 11;
             }
             npc.spriteRenderer[0].sprite = BasePlugin.AssetMan.Get<Sprite>($"BT_CrazyBaby_Idle_Sheet_{i}");
+        }
+    }
+
+    public class CrazyBaby_Attack : CrazyBaby_StateBase
+    {
+        public CrazyBaby_Attack(CrazyBaby me) : base(me)
+        {
+            crazyBaby = me;
+        }
+
+        public override void OnStateTriggerStay(Entity otherEntity, Collider other, bool validCollision)
+        {
+
+        }
+
+        public override void Update()
+        {
+
         }
     }
 

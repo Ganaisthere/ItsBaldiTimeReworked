@@ -195,6 +195,24 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         }
     }
 
+    public class BaldiWTO_Attack : BaldiWTO_StateBase
+    {
+        public BaldiWTO_Attack(BaldiWhenTimeOut me) : base(me)
+        {
+            this.me = me;
+        }
+
+        public override void OnStateTriggerStay(Entity otherEntity, Collider other, bool validCollision)
+        {
+
+        }
+
+        public override void Update()
+        {
+
+        }
+    }
+
     public class BaldiWTO_Apple : BaldiWTO_StateBase
     {
         public float timer = 7f;

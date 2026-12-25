@@ -98,6 +98,24 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         }
     }
 
+    public class BaldiFace_Attack : BaldiFace_StateBase
+    {
+        public BaldiFace_Attack(BaldiFace me) : base(me)
+        {
+            baldiFace = me;
+        }
+
+        public override void OnStateTriggerStay(Entity otherEntity, Collider other, bool validCollision)
+        {
+
+        }
+
+        public override void Update()
+        {
+
+        }
+    }
+
     public class BaldiFace_Wait : BaldiFace_StateBase
     {
         bool sound = true;

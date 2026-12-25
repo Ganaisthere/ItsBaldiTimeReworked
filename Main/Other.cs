@@ -1,16 +1,17 @@
 ﻿using BepInEx.Bootstrap;
 using HarmonyLib;
 using ItsBaldiTimeReworked.CompatsAndSupports;
-using ModdedModesAPI.ModesAPI;
-using MTM101BaldAPI;
+using ItsBaldiTimeReworked.Patches;
 using MTM101BaldAPI.AssetTools;
 using MTM101BaldAPI.Reflection;
 using NilLib;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using Random = UnityEngine.Random;
 
 namespace ItsBaldiTimeReworked
 {
@@ -37,6 +38,16 @@ namespace ItsBaldiTimeReworked
         public static T ReflectionGetVariableAs<T>(this object obj, string name)
         {
             return (T)AccessTools.Field(obj.GetType(), name).GetValue(obj);
+        }
+
+        public static T ReflectionGetVariableAs<T>(this object obj, Type type, string name)
+        {
+            return (T)AccessTools.Field(type, name).GetValue(obj);
+        }
+
+        public static void ReflectionSetVariable(this object obj, Type type, string name, object value)
+        {
+            AccessTools.Field(type, name).SetValue(obj, value);
         }
 
         public static bool TryFind(this Transform transform0, string n, out Transform transform1)
@@ -131,6 +142,27 @@ namespace ItsBaldiTimeReworked
             toCopy.text = orginalText.text;
 
             return toCopy;
+        }
+
+        public static void ResetSodaMachine(this SodaMachine sodaMachine)
+        {
+            sodaMachine.ReflectionSetVariable("usesLeft", 1);
+            if (SodaMachinePatches.SavedMaterials.ContainsKey(sodaMachine.name))
+            {
+                Material[] materials = new Material[2]
+                {
+                    sodaMachine.GetComponent<MeshRenderer>().materials[0],
+                    SodaMachinePatches.SavedMaterials[sodaMachine.name]
+                };
+
+                MeshRenderer? meshRenderer = sodaMachine.ReflectionGetVariable("meshRenderer") as MeshRenderer;
+                if (meshRenderer != null)
+                {
+                    meshRenderer.sharedMaterials = materials;
+                    sodaMachine.GetComponent<MeshRenderer>().sharedMaterials = materials;
+                    sodaMachine.GetComponent<MeshRenderer>().materials = materials;
+                }
+            }
         }
 
         public static bool TryGetNPC<T>(this EnvironmentController ec, out T? c) where T : NPC

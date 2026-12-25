@@ -8,6 +8,7 @@ using MTM101BaldAPI.Reflection;
 using MTM101BaldAPI.Registers;
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -117,27 +118,58 @@ namespace ItsBaldiTimeReworked.Patches
         }
     }
 
+    [HarmonyPatch(typeof(SodaMachine))]
+    public class SodaMachinePatches
+    {
+        public static Dictionary<string, Material> SavedMaterials { get; internal set; } = new Dictionary<string, Material>();
+
+        [HarmonyPatch("InsertItem")]
+        [HarmonyPrefix]
+        public static void InsertItemPrefix(SodaMachine __instance)
+        {
+            Material material = __instance.GetComponent<MeshRenderer>().sharedMaterials[1];
+            if (!material.name.Contains("_Out") && !SavedMaterials.ContainsKey(__instance.name))
+            {
+                SavedMaterials.Add(__instance.name, material);
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(BaseGameManager))]
     public class BaseGameManagerPatches
     {
         [HarmonyPatch("Initialize")]
         [HarmonyPrefix]
-        public static void InitializePrefix()
+        public static void InitializePrefix(BaseGameManager __instance)
         {
-            BaldiTimeManager.RemoveTimeOutAndLockDoorEvent();
+            if (Other.ShouldBT(__instance))
+            {
+                BaldiTimeManager.RemoveTimeOutAndLockDoorEvent();
+            }
+        }
+
+        [HarmonyPatch("EndGame", new Type[] { typeof(Transform), typeof(Baldi) })]
+        [HarmonyPrefix]
+        public static bool EndGamePrefix(Transform player, Baldi baldi, BaseGameManager __instance)
+        {
+            if (Other.ShouldBT(__instance) && BaldiTimeManager.Instance != null)
+            {
+                BaldiTimeManager.Instance.EndGameButPTStyle(player, baldi);
+                return false;
+            }
+            return true;
         }
 
         [HarmonyPatch("FinishLevel")]
         [HarmonyPrefix]
         public static bool FinishLevelPrefix(BaseGameManager __instance)
         {
-            if (Other.ShouldBT(__instance))
+            if (Other.ShouldBT(__instance) && BaldiTimeManager.Instance != null)
             {
                 BaldiTimeManager.Instance.selectedSpoopMusics = -1;
-                BaldiTimeAnimations.TitleCardRandom = -1;
                 __instance.Ec.PauseEnvironment(true);
                 __instance.Ec.PauseEvents(true);
-                __instance.StartCoroutine(BaldiTimeAnimations.Rank(Singleton<CoreGameManager>.Instance, __instance));
+                __instance.StartCoroutine(RankAnimations.Rank(Singleton<CoreGameManager>.Instance, __instance));
                 return false;
             }
             return true;
@@ -349,10 +381,10 @@ namespace ItsBaldiTimeReworked.Patches
         [HarmonyPostfix]
         public static void PausePostfix(bool openScreen, CoreGameManager __instance)
         {
-            bool paused = __instance.ReflectionGetVariableAs<bool>("paused");
             if (PauseMusicPlayer.Instance != null)
             {
-                if (paused && openScreen)
+                bool paused = __instance.ReflectionGetVariableAs<bool>("paused");
+                if (paused && openScreen && !PauseMusicPlayer.Instance.AudioSource.isPlaying)
                 {
                     PauseMusicPlayer.Instance.Play();
                 }
@@ -369,7 +401,7 @@ namespace ItsBaldiTimeReworked.Patches
     {
         [HarmonyPatch("AddScore")]
         [HarmonyPrefix]
-        public static void EndGamePrefix(int points)
+        public static void AddScorePrefix(int points)
         {
             if (Other.ShouldBT(Singleton<BaseGameManager>.Instance) && BaldiTimeManager.Instance != null && points >= 0)
             {
@@ -380,6 +412,43 @@ namespace ItsBaldiTimeReworked.Patches
                 }
                 BaldiTimeManager.Instance.AddCombo(0f, math.max(points / 10f, -5f));
             }
+        }
+    }
+
+    [HarmonyPatch(typeof(StandardDoor))]
+    public class StandardDoorPatches
+    {
+        [HarmonyPatch("Clicked", new Type[] { typeof(int) })]
+        [HarmonyPrefix]
+        public static bool ClickedPrefix(StandardDoor __instance)
+        {
+            if (__instance.transform.parent.parent.parent.GetComponentInChildren<SecretRoomFunction>() != null)
+            {
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPatch("OpenTimed", new Type[] { typeof(float), typeof(bool) })]
+        [HarmonyPrefix]
+        public static bool OpenTimedPrefix(StandardDoor __instance)
+        {
+            if (__instance.transform.parent.parent.parent.GetComponentInChildren<SecretRoomFunction>() != null)
+            {
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPatch("Knock")]
+        [HarmonyPrefix]
+        public static bool KnockPrefix(StandardDoor __instance)
+        {
+            if (__instance.transform.parent.parent.parent.GetComponentInChildren<SecretRoomFunction>() != null)
+            {
+                return false;
+            }
+            return true;
         }
     }
 
@@ -411,23 +480,23 @@ namespace ItsBaldiTimeReworked.Patches
                 if (BasePlugin.Instance.ConfigAlwaysWarTimer.Value)
                 {
                     bool success = false;
-                    foreach (var i in TitleCard.AllTitleCards)
+                    foreach (var i in TitleCardAnimations.AllTitleCards)
                     {
                         if (i.TitleCardName == "BT_War_TitleCard")
                         {
                             success = true;
-                            TitleCard.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager, "BT_War_TitleCard");
+                            TitleCardAnimations.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager, "BT_War_TitleCard");
                             break;
                         }
                     }
                     if (!success)
                     {
-                        TitleCard.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager);
+                        TitleCardAnimations.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager);
                     }
                 }
                 else
                 {
-                    TitleCard.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager);
+                    TitleCardAnimations.SetupTitleCard(Singleton<CoreGameManager>.Instance, baseGameManager);
                 }
             }
             if (BaldiTimeHudManager.Instance != null)
@@ -476,36 +545,48 @@ namespace ItsBaldiTimeReworked.Patches
 
         [HarmonyPatch("Update")]
         [HarmonyPrefix]
-        public static void UpdatePrefix(TimeOut __instance)
+        public static bool UpdatePrefix(TimeOut __instance)
         {
+            if (Singleton<BaseGameManager>.Instance.Ec == null)
+            {
+                return false;
+            }
             if (Singleton<BaseGameManager>.Instance.Ec.GetBaldi() == null)
             {
                 __instance.ReflectionSetVariable("timeToNextAnger", 1f);
             }
+            return true;
         }
     }
 
     [HarmonyPatch(typeof(Baldi))]
     public class BaldiPatches
     {
-        public static float angerSpeed = 0.6f;
+        public static float angerSpeed = 0.65f;
+        public static float angerSpeedForSchoolScraper = 0.3f;
+
         [HarmonyPatch("GetAngry")]
         [HarmonyPrefix]
-        public static bool GetAngryPrefix(Baldi __instance, float value)
+        public static void GetAngryPrefix(ref float value)
         {
-            if (Other.ShouldBT(Singleton<BaseGameManager>.Instance))
+            //When F10 Lap6
+            if (Other.CLC("enderchap.schoolscraper"))
             {
-                float anger = (float)__instance.ReflectionGetVariable("anger");
-                anger += value * angerSpeed;
-                if (anger <= 0.1f)
-                {
-                    anger = 0.1f;
-                }
-                __instance.ReflectionSetVariable("anger", anger);
-                return false;
+                value = Mathf.Max(0f, value *= angerSpeedForSchoolScraper);
             }
-            return true;
+            else
+            {
+                value *= angerSpeed;
+            }
         }
+        /*
+        [HarmonyPatch("GetAngry")]
+        [HarmonyPostfix]
+        public static void GetAngryPostfix(ref float value, Baldi __instance)
+        {
+            BasePlugin.LogStatic($"value = {value}");
+            BasePlugin.LogStatic($"Baldi.anger = {__instance.ReflectionGetVariableAs<float>("anger")}");
+        }*/
 
         [HarmonyPatch("Praise", new Type[] { typeof(float), typeof(bool) })]
         [HarmonyPrefix]
@@ -526,20 +607,21 @@ namespace ItsBaldiTimeReworked.Patches
         }
     }
 
-    [HarmonyPatch(typeof(ArtsAndCrafters_Stalking), "InPlayerSight")]
+    [HarmonyPatch(typeof(ArtsAndCrafters_Stalking))]
     public class ArtsAndCrafters_StalkingPatches
     {
+        [HarmonyPatch("InPlayerSight", new Type[] { typeof(PlayerManager) })]
         [HarmonyPrefix]
         public static bool InPlayerSightPrefix(PlayerManager player, ArtsAndCrafters_Stalking __instance)
         {
             if (Other.ShouldBT(Singleton<BaseGameManager>.Instance))
             {
-                ArtsAndCrafters crafters = __instance.ReflectionGetVariable("crafters") as ArtsAndCrafters;
-                float timeInPlayerSight = (float)__instance.ReflectionGetVariable("timeInPlayerSight");
+                ArtsAndCrafters crafters = __instance.ReflectionGetVariableAs<ArtsAndCrafters>("crafters");
+                float timeInPlayerSight = __instance.ReflectionGetVariableAs<float>("timeInPlayerSight");
 
                 if (!player.Tagged)
                 {
-                    timeInPlayerSight += Time.deltaTime * crafters.TimeScale;
+                    timeInPlayerSight += Time.deltaTime * 2f * crafters.TimeScale;
                     __instance.ReflectionSetVariable("timeInPlayerSight", timeInPlayerSight);
                     if (timeInPlayerSight >= crafters.AngryTime)
                     {
@@ -549,6 +631,27 @@ namespace ItsBaldiTimeReworked.Patches
                 return false;
             }
             return true;
+        }
+
+        [HarmonyPatch("Update")]
+        [HarmonyPrefix]//Weakening Crafter In BaldiTime Because Why Not
+        public static void UpdatePrefix(ArtsAndCrafters_Stalking __instance)
+        {
+            if (!Other.ShouldBT(Singleton<BaseGameManager>.Instance))
+            {
+                return;
+            }
+            if (!__instance.Npc.looker.PlayerInSight())
+            {
+                return;
+            }
+            float timeInPlayerSight = __instance.ReflectionGetVariableAs<float>("timeInPlayerSight");
+            timeInPlayerSight -= Time.deltaTime * __instance.Npc.TimeScale;
+            if (timeInPlayerSight < 0f)
+            {
+                timeInPlayerSight = 0f;
+            }
+            __instance.ReflectionSetVariable("timeInPlayerSight", timeInPlayerSight);
         }
     }
 
@@ -593,52 +696,53 @@ namespace ItsBaldiTimeReworked.Patches
         public static void InitializePostfix(ArtsAndCrafters __instance)
         {
             __instance.spriteRenderer[0].sprite = AssetFinder.FindOfTypeWithName<Sprite>("CraftersSprites_0", true);
-            Transform[] echo = __instance.ReflectionGetVariable("echo") as Transform[];
+            Transform[] echo = __instance.ReflectionGetVariableAs<Transform[]>("echo");
             foreach (var i in echo)
             {
-                if (i.gameObject != null)
-                {
-                    i.gameObject.SetActive(false);
-                }
+                i.gameObject?.SetActive(false);
             }
-            AudioManager audMan = __instance.ReflectionGetVariable("audMan") as AudioManager;
-            if (audMan != null)
-            {
-                audMan.FlushQueue(true);
-            }
-            AudioManager attackAudMan = __instance.ReflectionGetVariable("attackAudMan") as AudioManager;
-            if (attackAudMan != null)
-            {
-                attackAudMan.FlushQueue(true);
-            }
+            AudioManager audMan = __instance.ReflectionGetVariableAs<AudioManager>("audMan");
+            audMan?.FlushQueue(true);
+            AudioManager attackAudMan = __instance.ReflectionGetVariableAs<AudioManager>("attackAudMan");
+            attackAudMan?.FlushQueue(true);
         }
     }
 
-    [HarmonyPatch(typeof(ItemManager))]
-    public class ItemManagerPatches
+    [HarmonyPatch(typeof(ItemManager), "UseItem")]
+    public class ItemManagerUseItemPatches
     {
-        [HarmonyPatch("UseItem")]
-        [HarmonyPrefix]
-        public static void UseItemPrefix(ItemManager __instance)
+        public static void Prefix(ItemManager __instance, out (int, ItemObject?) __state)
         {
-            if (Singleton<BaseGameManager>.Instance.GameMode != GameMode.HideAndSeek || Singleton<BaseGameManager>.Instance.InPitstop())
-            {
-                return;
-            }
+            __state.Item1 = -1;
+            __state.Item2 = null;
             bool disabled = (bool)__instance.ReflectionGetVariable("disabled");
-            if (disabled && (!__instance.items[__instance.selectedItem].overrideDisabled || __instance.maxItem < 0))
+            if (!Other.ShouldBT(Singleton<BaseGameManager>.Instance) || (disabled && (!__instance.items[__instance.selectedItem].overrideDisabled || __instance.maxItem < 0)))
             {
                 return;
             }
-            if (BaldiTimeManager.Instance != null)
+            __state.Item1 = __instance.maxItem;
+            if (__instance.selectedItem <= 9 && __instance.selectedItem >= 0)
             {
-                BaldiTimeManager.Instance.AddCombo(0f, __instance.items[__instance.selectedItem].price / 45f);
+                __state.Item2 = __instance.items[__instance.selectedItem];
+            }
+        }
+
+        public static void Postfix(ItemManager __instance, (int, ItemObject?) __state)
+        {
+            bool disabled = (bool)__instance.ReflectionGetVariable("disabled");
+            if (!Other.ShouldBT(Singleton<BaseGameManager>.Instance) || (disabled && (!__instance.items[__instance.selectedItem].overrideDisabled || __instance.maxItem < 0)))
+            {
+                return;
+            }
+            if (__state.Item1 != __instance.maxItem || ((__instance.selectedItem <= 9 && __instance.selectedItem >= 0) ? __instance.items[__instance.selectedItem] != __state.Item2 : true))
+            {
+                BaldiTimeManager.Instance?.AddCombo(0f, __state.Item2.price / 40f);
             }
         }
     }
 
     [HarmonyPatch(typeof(Playtime))]
-    public class PlaytimePatch
+    public class PlaytimePatches
     {
         [HarmonyPatch("EndJumprope")]
         [HarmonyPostfix]
@@ -656,7 +760,7 @@ namespace ItsBaldiTimeReworked.Patches
     }
 
     [HarmonyPatch(typeof(DetentionRoomFunction))]
-    public class DetentionPatch
+    public class DetentionPatches
     {
         [HarmonyPatch("Activate")]
         [HarmonyPostfix]
@@ -675,7 +779,7 @@ namespace ItsBaldiTimeReworked.Patches
     }
 
     [HarmonyPatch(typeof(Elevator))]
-    public class ElevatorPatch
+    public class ElevatorPatches
     {
         [HarmonyPatch("BreakElevator")]
         [HarmonyPostfix]
@@ -688,6 +792,34 @@ namespace ItsBaldiTimeReworked.Patches
         }
     }
 
+    [HarmonyPatch(typeof(EnvironmentController))]
+    public class EnvironmentControllerPatches
+    {
+        [HarmonyPatch("Update")]
+        [HarmonyPrefix]
+        public static void UpdatePrefix(EnvironmentController __instance)
+        {
+            var activeDijkstraMaps = __instance.ReflectionGetVariableAs<List<DijkstraMap>>("activeDijkstraMaps");
+            if (activeDijkstraMaps != null)
+            {
+                int i = 0;
+                while (i < activeDijkstraMaps.Count)
+                {
+                    var targets = activeDijkstraMaps[i].ReflectionGetVariableAs<List<Transform>>("targets");
+                    foreach (var t in targets)
+                    {
+                        if (t == null)
+                        {
+                            activeDijkstraMaps.RemoveAt(i);
+                            continue;
+                        }
+                    }
+                    i++;
+                }
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(MainMenu))]
     public class MainMenuPatch
     {
@@ -696,7 +828,6 @@ namespace ItsBaldiTimeReworked.Patches
         public static void Postfix()
         {
             ElevatorScreenPatches.death = false;
-            BaldiTimeAnimations.TitleCardRandom = -1;
             //BaldiTimeManager.Instance.selectedSpoopMusics = -1;
         }
     }
@@ -740,7 +871,7 @@ namespace ItsBaldiTimeReworked.Patches
     }
 
     [HarmonyPatch(typeof(Pickup))]
-    public class PickupPatch
+    public class PickupPatches
     {
         [HarmonyPatch("Start")]
         [HarmonyPostfix]
@@ -768,6 +899,124 @@ namespace ItsBaldiTimeReworked.Patches
             return true;
         }
     }
+
+    //Copyright (c) 2025 PixelGuy123, 2026 Denyscrasav4ik
+    //Licensed under the MIT License(MIT)
+    //Orginal: https://github.com/Denyscrasav4ik/BBExtraContent-Cancelled/blob/master/ModPatches/NpcPatches/NPCOnDespawnPatches.cs
+
+    [HarmonyPatch(typeof(NPC))]
+    public class NPCPatches
+    {
+        [HarmonyPatch("Despawn")]
+        [HarmonyPrefix]
+        public static void DespawnPrefix(NPC __instance)
+        {
+            try
+            {
+                if (__instance.TryGetComponent(out Beans beans))
+                {
+                    var gum = beans.gum;
+                    gum.Reset(__instance.Entity);
+                    Object.Destroy(beans.gum.gameObject);
+                    var gauge = gum.ReflectionGetVariableAs<HudGauge>("gauge");
+                    gauge?.Deactivate();
+                    Object.Destroy(gum.gameObject);
+                }
+                else if (__instance.TryGetComponent(out Cumulo cumulo))
+                {
+                    cumulo.StopBlowing();
+                    if (__instance.TryGetComponent(out AudioManager audMan))
+                    {
+                        audMan?.FlushQueue(true);
+                    }
+                    var windManager = cumulo.ReflectionGetVariableAs<BeltManager>("windManager");
+                    if (windManager != null)
+                    {
+                        Object.Destroy(windManager.gameObject);
+                    }
+                }
+                else if (__instance.TryGetComponent(out LookAtGuy lookAtGuy))
+                {
+                    __instance.ec.RemoveFog(lookAtGuy.fog);
+                    lookAtGuy.FreezeNPCs(false);
+                    var timeScale = lookAtGuy.ReflectionGetVariableAs<TimeScaleModifier>("timeScale");
+                    if (timeScale != null)
+                    {
+                        lookAtGuy.ec.RemoveTimeScale(timeScale);
+                    }
+                    var gauge = lookAtGuy.ReflectionGetVariableAs<HudGauge>("gauge");
+                    gauge?.Deactivate();
+                }
+                else if (__instance.TryGetComponent(out NoLateTeacher noLateTeacher))
+                {
+                    noLateTeacher.ReflectionGetVariableAs<NoLateIcon>("mapIcon")?.gameObject.SetActive(false);
+                    noLateTeacher.ReflectionGetVariableAs<PlayerManager>("targetedPlayer")?.Am.moveMods.Remove(noLateTeacher.ReflectionGetVariableAs<MovementModifier>("moveMod"));
+                }
+                else if (__instance.TryGetComponent(out Playtime playtime))
+                {
+                    var currentJumprope = playtime.ReflectionGetVariableAs<Jumprope>("currentJumprope");
+                    if (currentJumprope != null)
+                    {
+                        currentJumprope.Destroy();
+                    }
+                }
+                else if (__instance.TryGetComponent(out Bully bully))
+                {
+                    bully.Hide();
+                }
+                __instance.navigationStateMachine.ChangeState(new NavigationState_Disabled(__instance));
+            }
+            catch (Exception ex)
+            {
+                BasePlugin.LogStatic(__instance.GetType().Name, 2);
+                BasePlugin.LogStatic(ex, 2);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Chalkboard))]
+    public class ChalkboardPatches
+    {
+        // Chalkles
+        [HarmonyPatch("Update")]
+        [HarmonyPrefix]
+        public static bool UpdatePrefix(Chalkboard __instance)
+        {
+            var chalkFace = __instance.ReflectionGetVariableAs<ChalkFace>("chalkFace");
+            var room = __instance.GetComponentInParent<RoomController>();
+            if (chalkFace == null && room != null)
+            {
+                room.functions.ReflectionGetVariableAs<List<RoomFunction>>("functions").Remove(__instance);
+                Object.Destroy(__instance.gameObject);
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(FirstPrize_Active))]
+    public class FirstPrize_ActivePatches
+    {
+        [HarmonyPatch("Update")]
+        [HarmonyPrefix]
+        public static bool UpdatePrefix(FirstPrize_Active __instance)
+        {
+            FirstPrize firstPrize = __instance.ReflectionGetVariableAs<FirstPrize>(typeof(FirstPrize_StateBase), "firstPrize");
+            if (firstPrize == null)
+            {
+                __instance.ReflectionGetVariableAs<MoveModsManager>("moveModsMan").RemoveAll();
+                PlayerManager currentPlayer = __instance.ReflectionGetVariableAs<PlayerManager>("currentPlayer");
+                if (currentPlayer != null)
+                {
+                    currentPlayer.onPlayerTeleport -= __instance.PlayerTeleported;
+                    __instance.ReflectionSetVariable("currentPlayer", null);
+                }
+                return false;
+            }
+            return true;
+        }
+    }
+
     /*
     [HarmonyPatch(typeof(WarningScreen))]
     public class WarningScreenPatch
