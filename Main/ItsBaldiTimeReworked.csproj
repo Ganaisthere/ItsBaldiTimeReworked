@@ -84,6 +84,9 @@
     <Reference Include="NilLib">
       <HintPath>..\..\..\..\..\DESKTOP\新建文件夹\NilLib.dll</HintPath>
     </Reference>
+    <Reference Include="NullscapeinBB">
+      <HintPath>..\..\..\..\..\DESKTOP\新建文件夹\NullscapeinBB.dll</HintPath>
+    </Reference>
     <Reference Include="NullStyleInBBPlus">
       <HintPath>..\..\..\..\..\DESKTOP\新建文件夹\NullStyleInBBPlus.dll</HintPath>
     </Reference>

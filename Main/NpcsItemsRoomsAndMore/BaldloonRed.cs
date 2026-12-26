@@ -64,7 +64,8 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
             if (otherEntity.TryGetComponent(out NPC _) || otherEntity.TryGetComponent(out PlayerManager _))
             {
                 npc.GetComponent<AudioManager>().PlaySingle(AssetFinder.FindOfTypeWithName<SoundObject>("Bang", true));
-                otherEntity.AddForce(new Force((otherEntity.transform.position - npc.transform.position).normalized, BaldloonRed.Player.plm.runSpeed * 1.5f, -BaldloonRed.Player.plm.runSpeed * 1.5f));
+                otherEntity.AddForce(new Force((otherEntity.transform.position - npc.transform.position).normalized, BaldloonRed.Player.plm.runSpeed * 2f, -BaldloonRed.Player.plm.runSpeed * 2f));
+                npc.ec.MakeNoise(npc.transform.position, 114);
             }
         }
 

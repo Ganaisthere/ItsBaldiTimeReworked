@@ -1,17 +1,14 @@
-﻿using ItsBaldiTimeReworked.NpcsItemsRoomsAndMore;
-using MTM101BaldAPI;
+﻿using MTM101BaldAPI;
 using PlusLevelStudio;
 using PlusLevelStudio.Editor;
 using PlusLevelStudio.Editor.Tools;
 using PlusStudioLevelFormat;
-using System;
 using UnityEngine;
-using static Mono.Security.X509.X520;
 
 namespace ItsBaldiTimeReworked.CompatsAndSupports
 {
     [ConditionalPatchMod("mtm101.rulerp.baldiplus.levelstudio")]
-    public class LevelStudioSupport
+    public class LevelStudioSupports
     {
         internal static void Setup()
         {

@@ -1,4 +1,5 @@
-﻿using ItsBaldiTimeReworked.Effects;
+﻿using ItsBaldiTimeReworked.CompatsAndSupports;
+using ItsBaldiTimeReworked.Effects;
 using MTM101BaldAPI;
 using MTM101BaldAPI.UI;
 using System.Collections;
@@ -193,6 +194,14 @@ namespace ItsBaldiTimeReworked.Main
             if (BaldiTimeManager.Instance == null)
             {
                 return;
+            }
+            TimerBar_Obj.transform.localScale = Vector3.one;
+            if (Other.CLC("Nil.NullscapeinBB"))
+            {
+                if (NullscapeinBBCompats.ContainCurse("NoBaldiTimeTimerDisplay"))
+                {
+                    TimerBar_Obj.transform.localScale = Vector3.zero;
+                }
             }
             if (BaldiTimeManager.Instance.pizzaTimer > 0)
             {
@@ -679,7 +688,14 @@ namespace ItsBaldiTimeReworked.Main
             {
                 return;
             }
-
+            WarTimerBase_Obj.transform.localScale = Vector3.one;
+            if (Other.CLC("Nil.NullscapeinBB"))
+            {
+                if (NullscapeinBBCompats.ContainCurse("NoWarTimerDisplay"))
+                {
+                    WarTimerBase_Obj.transform.localScale = Vector3.zero;
+                }
+            }
             WarTimerText.text = "0 0 : 0 0";
             if (BaldiTimeManager.Instance.warTimer > 0f)
             {

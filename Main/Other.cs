@@ -267,6 +267,7 @@ namespace ItsBaldiTimeReworked
             }
             return true;
         }
+
         public static StandardMenuButton CreateBlankButton(Transform parent, string name)
         {
             StandardMenuButton standardMenuButton = new GameObject(name) { tag = "Button", layer = LayerMask.NameToLayer("UI") }.AddComponent<StandardMenuButton>();
@@ -277,6 +278,44 @@ namespace ItsBaldiTimeReworked
             standardMenuButton.OffHighlight = new UnityEvent();
             standardMenuButton.OnPress = new UnityEvent();
             return standardMenuButton;
+        }
+
+        public static IEnumerator StartRandomEvent(RandomEvent randomEvent)
+        {
+            if (randomEvent == null || Singleton<BaseGameManager>.Instance == null || Singleton<CoreGameManager>.Instance == null)
+            {
+                yield break;
+            }
+            Singleton<CoreGameManager>.Instance.GetHud(0).BaldiTv.AnnounceEvent(randomEvent.EventIntro);
+            if (randomEvent.EventJingleOverride != null)
+            {
+                Singleton<CoreGameManager>.Instance.audMan.PlaySingle(randomEvent.EventJingleOverride);
+            }
+            else if (randomEvent.GetType() == typeof(TimeOut))
+            {
+                Singleton<CoreGameManager>.Instance.audMan.PlaySingle(AssetFinder.FindOfTypeWithName<SoundObject>("TimeLimitBell", true));
+            }
+            else
+            {
+                SoundObject audEventNotification = Singleton<BaseGameManager>.Instance.Ec.ReflectionGetVariable("audEventNotification") as SoundObject;
+                if (audEventNotification != null)
+                {
+                    Singleton<CoreGameManager>.Instance.audMan.PlaySingle(audEventNotification);
+                }
+            }
+            float timer = 3f;
+            while (timer > 0f)
+            {
+                timer -= Time.deltaTime * Singleton<BaseGameManager>.Instance.Ec.EnvironmentTimeScale;
+                yield return null;
+            }
+            randomEvent.Begin();
+            yield break;
+        }
+
+        public static bool CLC(string i)
+        {
+            return Chainloader.PluginInfos.ContainsKey(i);
         }
 
         //For BT GamePlay -----------------------------------------------------
@@ -328,17 +367,29 @@ namespace ItsBaldiTimeReworked
             return !DenyBTSpawnNpcsNameKey.Contains(manager.managerNameKey);
         }
 
+        public static List<string> DenyBTPlayMusUUID = new List<string>()
+        {
+            "?"
+        };
         public static List<string> DenyBTPlayMusNameKey = new List<string>()
         {
             "?"
         };
         public static List<string> DenyBTPlayMusName = new List<string>()
         {
-            //"KaizoBaldiGameManager",
-            "ClassesGameManager"
+            "KaizoBaldiGameManager",
+            "ClassesGameManager",
+            "MainInfiniteGameManager"
         };
         public static bool ShouldBTPlayMus(BaseGameManager manager)
         {
+            foreach (string text in DenyBTPlayMusUUID)
+            {
+                if (CLC(text))
+                {
+                    return false;
+                }
+            }
             foreach (string text in DenyBTPlayMusName)
             {
                 if (manager.name.Contains(text))
@@ -360,7 +411,6 @@ namespace ItsBaldiTimeReworked
         };
         public static List<string> DenyBTDespawnHappyBaldiName = new List<string>()
         {
-            "?",
             "ClassesGameManager"
         };
         public static bool ShouldBTDespawnHappyBaldi(BaseGameManager manager)
@@ -382,42 +432,35 @@ namespace ItsBaldiTimeReworked
             return !DenyBTDespawnHappyBaldiNameKey.Contains(manager.managerNameKey);
         }
 
-        public static IEnumerator StartRandomEvent(RandomEvent randomEvent)
+        public static List<string> DenyBTShowTitleCardUUID = new List<string>()
         {
-            if (randomEvent == null || Singleton<BaseGameManager>.Instance == null || Singleton<CoreGameManager>.Instance == null)
+            "?"
+        };
+        public static List<string> DenyBTShowTitleCardNameKey = new List<string>()
+        {
+            "?"
+        };
+        public static List<string> DenyBTShowTitleCardName = new List<string>()
+        {
+            "MainInfiniteGameManager"
+        };
+        public static bool ShouldBTShowTitleCard(BaseGameManager manager)
+        {
+            foreach (string text in DenyBTShowTitleCardUUID)
             {
-                yield break;
-            }
-            Singleton<CoreGameManager>.Instance.GetHud(0).BaldiTv.AnnounceEvent(randomEvent.EventIntro);
-            if (randomEvent.EventJingleOverride != null)
-            {
-                Singleton<CoreGameManager>.Instance.audMan.PlaySingle(randomEvent.EventJingleOverride);
-            }
-            else if (randomEvent.GetType() == typeof(TimeOut))
-            {
-                Singleton<CoreGameManager>.Instance.audMan.PlaySingle(AssetFinder.FindOfTypeWithName<SoundObject>("TimeLimitBell", true));
-            }
-            else
-            {
-                SoundObject audEventNotification = Singleton<BaseGameManager>.Instance.Ec.ReflectionGetVariable("audEventNotification") as SoundObject;
-                if (audEventNotification != null)
+                if (CLC(text))
                 {
-                    Singleton<CoreGameManager>.Instance.audMan.PlaySingle(audEventNotification);
+                    return false;
                 }
             }
-            float timer = 3f;
-            while (timer > 0f)
+            foreach (string text in DenyBTShowTitleCardName)
             {
-                timer -= Time.deltaTime * Singleton<BaseGameManager>.Instance.Ec.EnvironmentTimeScale;
-                yield return null;
+                if (manager.name.Contains(text))
+                {
+                    return false;
+                }
             }
-            randomEvent.Begin();
-            yield break;
-        }
-
-        public static bool CLC(string i)
-        {
-            return Chainloader.PluginInfos.ContainsKey(i);
+            return !DenyBTShowTitleCardNameKey.Contains(manager.managerNameKey);
         }
     }
 }

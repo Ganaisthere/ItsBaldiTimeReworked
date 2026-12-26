@@ -1,4 +1,5 @@
-﻿using ItsBaldiTimeReworked.Effects;
+﻿using ItsBaldiTimeReworked.CompatsAndSupports;
+using ItsBaldiTimeReworked.Effects;
 using ItsBaldiTimeReworked.NpcsItemsRoomsAndMore;
 using ItsBaldiTimeReworked.OtherStuff;
 using ItsBaldiTimeReworked.Patches;
@@ -345,6 +346,16 @@ namespace ItsBaldiTimeReworked.Main
                     }
                 }
             }
+
+            if (BasePlugin.Instance.ConfigAlwaysWarTimer.Value)
+            {
+                pointsForPRank *= 1.25f;
+            }
+            if (Other.CLC("Nil.NullscapeinBB"))
+            {
+                pointsForPRank *= 1.25f;
+                pizzaTimerTotal *= 0.5f;
+            }
         }
 
         public static void BaldiNullBabyJustStop()
@@ -599,6 +610,15 @@ namespace ItsBaldiTimeReworked.Main
             }
             else if (comboTimer <= 0f)
             {
+                if (Other.CLC("Nil.NullscapeinBB") && comboKeep)
+                {
+                    if (NullscapeinBBCompats.ContainCurse("MustPRank"))
+                    {
+                        comboTimer = comboTimerMax;
+                        Bgm.EndGame(Cgm.GetPlayer(0).transform, Bgm.Ec.GetBaldi());
+                        return;
+                    }
+                }
                 points += comboPoints;
                 comboPoints = 0;
                 combo = 0f;
@@ -758,6 +778,10 @@ namespace ItsBaldiTimeReworked.Main
                     }
                 }
             }
+            else if (Other.CLC("Nil.NullscapeinBB") && lap >= 2)
+            {
+                NullscapeinBBCompats.PlayRandomCollapseMus();
+            }
             if (lap > 1)
             {
                 Bgm.Ec.ElevatorManager.SetAllElevators(ElevatorState.OutOfOrder);
@@ -813,8 +837,8 @@ namespace ItsBaldiTimeReworked.Main
                     booms[0].Despawn();
                     booms.RemoveAt(0);
                 }
-                
-                
+
+
                 /*
                 if (BasePlugin.Instance.ConfigAlwaysWarTimer.Value)
                 {
@@ -1003,7 +1027,7 @@ namespace ItsBaldiTimeReworked.Main
             }
 
             AudioClip outro = Other.GetClipFromAssetManWithPacksCompats("BT_Lap1-Outro");
-            if (outro.length > 0.5f && lap == 1 && CustomAudioPlayer.Instance != null)
+            if (outro.length > 0.5f && lap == 1 && CustomAudioPlayer.Instance != null && Other.ShouldBTPlayMus(Bgm))
             {
                 CustomAudioPlayer.Instance.Play(outro, false, true);
             }

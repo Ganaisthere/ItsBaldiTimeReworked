@@ -27,7 +27,7 @@ using static ItsBaldiTimeReworked.Main.TitleCardAnimations;
 
 namespace ItsBaldiTimeReworked
 {
-    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.5.0")]
+    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.6.0")]
 
     [BepInDependency("mtm101.rulerp.bbplus.baldidevapi")]
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudioloader")]
@@ -37,9 +37,9 @@ namespace ItsBaldiTimeReworked
     [BepInDependency("pixelguy.pixelmodding.baldiplus.custommainmenusapi", DependencyFlags.SoftDependency)]
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudio", DependencyFlags.SoftDependency)]
     [BepInDependency("skid.librarylib", DependencyFlags.SoftDependency)]
+    [BepInDependency("Nil.NullscapeinBB", DependencyFlags.SoftDependency)]//Yay Nil Fix It
     //[BepInDependency("mtm101.rulerp.baldiplus.texturepacks", DependencyFlags.SoftDependency)]//Neen't
     //[BepInDependency("il.modded.raldi.tweaks", DependencyFlags.SoftDependency)]//IDK why it's broken
-    //[BepInDependency("Nil.NullscapeinBB", DependencyFlags.SoftDependency)]//IDK why it's broken too
 
     public class BasePlugin : BaseUnityPlugin
     {
@@ -689,7 +689,13 @@ Vibration - The camera will vibrate."
             if (Other.CLC("mtm101.rulerp.baldiplus.levelstudio"))
             {
                 yield return "Adding Level Studio Support...";
-                LevelStudioSupport.Setup();
+                LevelStudioSupports.Setup();
+            }
+
+            if (Other.CLC("Nil.NullscapeinBB"))
+            {
+                yield return "Adding NullscapeinBB+ Support...";
+                NullscapeinBBCompats.Setup();
             }
 
             yield return 1;

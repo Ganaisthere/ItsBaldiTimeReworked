@@ -355,7 +355,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                     edit = 1f + (edit - 30f) / 27f;
                 }
                 speed = edit * 16f;
-                npc.transform.position += npc.transform.forward * Time.deltaTime * speed * npc.TimeScale;
+                npc.transform.position += npc.transform.forward * Time.deltaTime * (Other.CLC("Nil.NullscapeinBB") ? speed : speed * 1.2f) * npc.TimeScale;
             }
         }
 

@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using ItsBaldiTimeReworked.CompatsAndSupports;
 using ItsBaldiTimeReworked.Main;
 using ItsBaldiTimeReworked.NpcsItemsRoomsAndMore;
 using ItsBaldiTimeReworked.OtherStuff;
@@ -187,7 +188,12 @@ namespace ItsBaldiTimeReworked.Patches
                 {
                     float isMan = __instance.levelObject.type == LevelType.Maintenance ? 1.333f : 1f;
                     float cellbonus = __instance.Ec.AllCells().Count / 400f * 0.25f;
-                    BaldiTimeManager.Instance.AddWarTimer((25f * count * isMan - BaldiTimeManager.Instance.lap * 3f) * (1f + cellbonus));
+                    float value = (25f * count * isMan - BaldiTimeManager.Instance.lap * 3f) * (1f + cellbonus);
+                    if (Other.CLC("Nil.NullscapeinBB"))
+                    {
+                        value *= 0.75f;
+                    }
+                    BaldiTimeManager.Instance.AddWarTimer(value);
                 }
             }
         }
@@ -223,7 +229,12 @@ namespace ItsBaldiTimeReworked.Patches
                     {
                         float isMan = __instance.levelObject.type == LevelType.Maintenance ? 1.333f : 1f;
                         float cellbonus = __instance.Ec.AllCells().Count / 400f * 0.25f;
-                        BaldiTimeManager.Instance.AddWarTimer((15f * isMan - BaldiTimeManager.Instance.lap * 2f) * (1f + cellbonus));
+                        float value = (15f * isMan - BaldiTimeManager.Instance.lap * 2f) * (1f + cellbonus);
+                        if (Other.CLC("Nil.NullscapeinBB"))
+                        {
+                            value *= 0.75f;
+                        }
+                        BaldiTimeManager.Instance.AddWarTimer(value);
                     }
                     else
                     {
@@ -384,9 +395,12 @@ namespace ItsBaldiTimeReworked.Patches
             if (PauseMusicPlayer.Instance != null)
             {
                 bool paused = __instance.ReflectionGetVariableAs<bool>("paused");
-                if (paused && openScreen && !PauseMusicPlayer.Instance.AudioSource.isPlaying)
+                if (paused && openScreen)
                 {
-                    PauseMusicPlayer.Instance.Play();
+                    if (!PauseMusicPlayer.Instance.AudioSource.isPlaying)
+                    {
+                        PauseMusicPlayer.Instance.Play();
+                    }
                 }
                 else
                 {
@@ -473,9 +487,7 @@ namespace ItsBaldiTimeReworked.Patches
         public static void StartGamePostfix()
         {
             BaseGameManager baseGameManager = Singleton<BaseGameManager>.Instance;
-            BasePlugin.LogStatic(baseGameManager.managerNameKey);
-            BasePlugin.LogStatic(baseGameManager.name);
-            if (Other.ShouldBT(baseGameManager))
+            if (Other.ShouldBT(baseGameManager) && Other.ShouldBTShowTitleCard(baseGameManager))
             {
                 if (BasePlugin.Instance.ConfigAlwaysWarTimer.Value)
                 {
@@ -577,6 +589,10 @@ namespace ItsBaldiTimeReworked.Patches
             else
             {
                 value *= angerSpeed;
+                if (Other.CLC("Nil.NullscapeinBB"))
+                {
+                    value *= 1.25f;
+                }
             }
         }
         /*
@@ -783,12 +799,39 @@ namespace ItsBaldiTimeReworked.Patches
     {
         [HarmonyPatch("BreakElevator")]
         [HarmonyPostfix]
-        public static void Postfix()
+        public static void BreakElevatorPostfix()
         {
             if (BaldiTimeManager.Instance != null)
             {
                 BaldiTimeManager.Instance.AddCombo(1f);
             }
+        }
+
+        [HarmonyPatch("ButtonPressed")]
+        [HarmonyPrefix]
+        public static bool ButtonPressedPrefix()
+        {
+            if (BaldiTimeManager.Instance == null || !Other.CLC("Nil.NullscapeinBB") || !Other.ShouldBT(Singleton<BaseGameManager>.Instance))
+            {
+                return true;
+            }
+            for (int i = 2; i <= 5; i++)
+            {
+                if (NullscapeinBBCompats.ContainCurse($"MustLap{i}") && BaldiTimeManager.Instance.lap < i)
+                {
+                    Singleton<CoreGameManager>.Instance.audMan.PlaySingle(AssetFinder.FindOfTypeWithName<SoundObject>("Activity_Incorrect", true));
+                    Debug.LogError($"Need More Laps! (Lap{i}+)");
+                    return false;
+                }
+            }
+            string rank = BaldiTimeManager.Instance.rank;
+            if (NullscapeinBBCompats.ContainCurse("MustPRank") && rank != "P" && rank != "L" && rank != "X")
+            {
+                Singleton<CoreGameManager>.Instance.audMan.PlaySingle(AssetFinder.FindOfTypeWithName<SoundObject>("Activity_Incorrect", true));
+                Debug.LogError($"Need P_Rank+!");
+                return false;
+            }
+            return true;
         }
     }
 

@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
 {
@@ -55,7 +54,6 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
             else
             {
                 secretEyes = OldTeleported;
-                OldTeleported = null;
             }
             secretEyes.canTeleport = false;
             canTeleport = false;
@@ -63,6 +61,10 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
             Singleton<CoreGameManager>.Instance.audMan.PlaySingle(BasePlugin.AssetMan.Get<SoundObject>("BT_sfx_secretexit"));
             secretEyes.Disappear();
             Flash.Create(Color.white);
+            if (secretEyes == OldTeleported)
+            {
+                OldTeleported = null;
+            }
         }
 
         public void Awake()
@@ -95,6 +97,42 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                 LinkedSecretEyes = Instantiate(BasePlugin.AssetMan.Get<GameObject>("SecretEyes"), Singleton<BaseGameManager>.Instance.Ec.transform).GetComponent<SecretEyes>();
                 LinkedSecretEyes.transform.localPosition = new Vector3(pos.x * 10f + 5f, 0f, pos.z * 10f + 5f);
                 LinkedSecretEyes.LinkedSecretEyes = this;
+                int success = 0;
+                int tryTimes = 0;
+                while (success != 1 && tryTimes < 20)
+                {
+                    success = 0;
+                    foreach (var i in FindObjectsOfType<SecretEyes>())
+                    {
+                        if (i != LinkedSecretEyes && i != null)
+                        {
+                            if (Vector3.Distance(i.transform.position, LinkedSecretEyes.transform.position) <= 5f)
+                            {
+                                if (SpawnableRooms.Count > 0 && tryTimes < 15)
+                                {
+                                    int num = Random.Range(0, SpawnableRooms.Count - 1);
+                                    pos = SpawnableRooms[num].RandomEntitySafeCellNoGarbage().position;
+                                }
+                                else
+                                {
+                                    pos = Singleton<BaseGameManager>.Instance.Ec.RandomCell(false, false, true).position;
+                                }
+                                LinkedSecretEyes.transform.localPosition = new Vector3(pos.x * 10f + 5f, 0f, pos.z * 10f + 5f);
+                                success = 2;
+                                break;
+                            }
+                        }
+                    }
+                    if (success != 2)
+                    {
+                        success = 1;
+                    }
+                    tryTimes++;
+                }
+                if (tryTimes >= 20)
+                {
+                    BasePlugin.LogStatic("Why I'm Failed In Place Linked Secret Eyes?", 2);
+                }
             }
         }
 

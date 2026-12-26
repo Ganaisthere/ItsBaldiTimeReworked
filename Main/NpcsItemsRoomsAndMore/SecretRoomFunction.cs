@@ -74,7 +74,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                     LibrarylibAchievementsSupport.RewardAchievement("SecretExplorer");
                 }
             }
-            if (CustomAudioPlayer.Instance != null)
+            if (CustomAudioPlayer.Instance != null && Other.ShouldBTPlayMus(Singleton<BaseGameManager>.Instance))
             {
                 CustomAudioPlayer.Instance.UpdateSecretMus(true);
             }
@@ -89,7 +89,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
         public override void OnPlayerExit(PlayerManager player)
         {
             base.OnPlayerExit(player);
-            if (CustomAudioPlayer.Instance != null)
+            if (CustomAudioPlayer.Instance != null && Other.ShouldBTPlayMus(Singleton<BaseGameManager>.Instance))
             {
                 CustomAudioPlayer.Instance.UpdateSecretMus(false);
             }

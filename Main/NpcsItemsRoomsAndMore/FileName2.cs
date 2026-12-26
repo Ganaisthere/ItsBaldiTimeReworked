@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using UnityEngine;
+using static UnityEngine.Rendering.DebugUI;
 
 namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
 {
@@ -80,7 +81,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                 }
                 speed += (edit - speed) / 2f;
 
-                npc.Navigator.SetSpeed(speed);
+                npc.Navigator.SetSpeed(Other.CLC("Nil.NullscapeinBB") ? speed : speed * 1.2f);
             }
             if (timer > 0f)
             {
