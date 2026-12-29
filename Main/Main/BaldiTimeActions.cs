@@ -39,6 +39,7 @@ namespace ItsBaldiTimeReworked.Main
         public bool comboKeep = true;
         public bool showComboLevel = false;
         public float staminaOld = 100f;
+        public float highestCombo = 0f;
 
         public bool itsBaldiTime = false;
         public float pizzaTimer = 0f;
@@ -124,6 +125,7 @@ namespace ItsBaldiTimeReworked.Main
             rank = "D";
             combo = 0f;
             comboTimer = 0f;
+            highestCombo = 0f;
             this.comboTimerMax = comboTimerMax;
             comboKeep = true;
             showComboLevel = false;
@@ -621,6 +623,10 @@ namespace ItsBaldiTimeReworked.Main
                 }
                 points += comboPoints;
                 comboPoints = 0;
+                if (highestCombo < combo)
+                {
+                    highestCombo = combo;
+                }
                 combo = 0f;
                 comboTimer = 0f;
                 comboKeep = false;
@@ -793,25 +799,26 @@ namespace ItsBaldiTimeReworked.Main
                 {
                     i.Break(false);
                 }
-                if (Bgm.Ec.TryGetNPC(out Principal? principal))
+                foreach (var i in Bgm.Ec.GetNPCs<Principal>())
                 {
-                    Cgm.GetPlayer(0).ec.map.AddArrow(principal.Entity, new Color(0.5f, 0.5f, 0.5f, 1f));
-                    foreach (var i in principal.gameObject.GetComponentsInChildren<SpriteRenderer>(true))
+                    Cgm.GetPlayer(0).ec.map.AddArrow(i.Entity, new Color(0.5f, 0.5f, 0.5f, 1f));
+                    foreach (var m in i.gameObject.GetComponentsInChildren<SpriteRenderer>(true))
                     {
-                        i.gameObject.layer = LayerMask.NameToLayer("Overlay");
+                        m.gameObject.layer = LayerMask.NameToLayer("Overlay");
                     }
-                }/*
+                }
+                foreach (var i in Bgm.Ec.GetNPCs<Baldi>())
+                {
+                    Cgm.GetPlayer(0).ec.map.AddArrow(i.Entity, new Color(0f, 1f, 0f, 1f));
+                }
+
+                /*
                 TimeOutStyle a = BasePlugin.Instance.ConfigTimeOutStyle.Value;
                 Baldi baldi = Bgm.Ec.GetBaldi();
                 if (a == TimeOutStyle.BaldiFace || a == TimeOutStyle.TimeOutAndBaldiFace || baldi != null)
                 {
                     Cgm.GetPlayer(0).ec.map.AddArrow(baldi.Entity, new Color(0f, 1f, 0f, 1f));
                 }*/
-                Baldi baldi = Bgm.Ec.GetBaldi();
-                if (baldi != null)
-                {
-                    Cgm.GetPlayer(0).ec.map.AddArrow(baldi.Entity, new Color(0f, 1f, 0f, 1f));
-                }
                 foreach (RoomController room in Bgm.Ec.rooms)
                 {
                     if (room.category == BasePlugin.SRCategory)

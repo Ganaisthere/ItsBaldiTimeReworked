@@ -55,7 +55,7 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             AA("CrackTower", AchievementSection.Other, AchievementRarity.Uncommon);
             AA("OtherTower", AchievementSection.Other, AchievementRarity.Epic);
             AA("HiresTower", AchievementSection.Other, AchievementRarity.Legendary);
-            //AA("MusicTower", AchievementSection.Other, AchievementRarity.Rare);
+            AA("MusicTower", AchievementSection.Other, AchievementRarity.Rare);
             AA("MilkTower", AchievementSection.Other, AchievementRarity.Epic);
         }
 

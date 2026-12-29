@@ -179,6 +179,19 @@ namespace ItsBaldiTimeReworked
             return false;
         }
 
+        public static T[] GetNPCs<T>(this EnvironmentController ec) where T : NPC
+        {
+            var get = new List<T>();
+            foreach (var i in ec.Npcs)
+            {
+                if (i.TryGetComponent(out T component))
+                {
+                    get.Add(component);
+                }
+            }
+            return get.ToArray();
+        }
+
         public static bool AnykeyDown()
         {
             return Input.anyKeyDown || Singleton<InputManager>.Instance.GetDigitalInput("MouseSubmit", onDown: true) || Singleton<InputManager>.Instance.GetDigitalInput("Pause", onDown: true) || Singleton<InputManager>.Instance.AnyButton(onDown: true);
@@ -331,7 +344,8 @@ namespace ItsBaldiTimeReworked
         {
             "NullPlusFinaleManager",
             "ClassesGameManager",
-            "PitstopGameManager"
+            "PitstopGameManager",
+            "ZonePitStopManager"
         };
         public static bool ShouldBT(BaseGameManager manager, bool noPitStop = true)
         {

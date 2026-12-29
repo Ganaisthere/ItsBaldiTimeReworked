@@ -346,16 +346,9 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
             else
             {
                 touchSodaTimer = 0f;
-                if (edit < 30f)
-                {
-                    edit = 1f;
-                }
-                else
-                {
-                    edit = 1f + (edit - 30f) / 27f;
-                }
-                speed = edit * 16f;
-                npc.transform.position += npc.transform.forward * Time.deltaTime * (Other.CLC("Nil.NullscapeinBB") ? speed : speed * 1.2f) * npc.TimeScale;
+                edit /= 30f;
+                var realspeed = edit * speed;
+                npc.transform.position += npc.transform.forward * Time.deltaTime * (Other.CLC("Nil.NullscapeinBB") ? realspeed : realspeed * 1.2f) * npc.TimeScale;
             }
         }
 

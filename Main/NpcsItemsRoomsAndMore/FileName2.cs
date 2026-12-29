@@ -81,7 +81,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                 }
                 speed += (edit - speed) / 2f;
 
-                npc.Navigator.SetSpeed(Other.CLC("Nil.NullscapeinBB") ? speed : speed * 1.2f);
+                npc.Navigator.SetSpeed(Other.CLC("Nil.NullscapeinBB") ? speed * 1.2f : speed);
             }
             if (timer > 0f)
             {

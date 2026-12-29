@@ -308,7 +308,7 @@ namespace ItsBaldiTimeReworked.OtherStuff
         {
             ApplyButton.text.text = "Loading...";
             yield return null;
-            string saveFilePath = Path.Combine(AssetLoader.GetModPath(BasePlugin.Instance), ".Core", "Save.txt");
+            string saveFilePath = Path.Combine(AssetLoader.GetModPath(BasePlugin.Instance), "Core", "Save.txt");
             File.WriteAllLines(saveFilePath, LoadedPacksOld);
             BasePlugin.Instance.LoadResources();
             yield return null;

@@ -27,7 +27,7 @@ using static ItsBaldiTimeReworked.Main.TitleCardAnimations;
 
 namespace ItsBaldiTimeReworked
 {
-    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.6.0")]
+    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.6.1")]
 
     [BepInDependency("mtm101.rulerp.bbplus.baldidevapi")]
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudioloader")]
@@ -38,6 +38,8 @@ namespace ItsBaldiTimeReworked
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudio", DependencyFlags.SoftDependency)]
     [BepInDependency("skid.librarylib", DependencyFlags.SoftDependency)]
     [BepInDependency("Nil.NullscapeinBB", DependencyFlags.SoftDependency)]//Yay Nil Fix It
+    [BepInDependency("levs_kittne.baldiplus.null", DependencyFlags.SoftDependency)]//Why Bro
+    [BepInDependency("wazkitta.plusmod.pluszones", DependencyFlags.SoftDependency)]
     //[BepInDependency("mtm101.rulerp.baldiplus.texturepacks", DependencyFlags.SoftDependency)]//Neen't
     //[BepInDependency("il.modded.raldi.tweaks", DependencyFlags.SoftDependency)]//IDK why it's broken
 
@@ -173,7 +175,7 @@ Vibration - The camera will vibrate."
             );
 
             Instance = this;
-            AddEnglishLocalization("Subtitles_English.json", ".Core");
+            AddEnglishLocalization("Subtitles_English.json", "Core");
             LoadResources();
 
             new Harmony(Info.Metadata.GUID).PatchAllConditionals();
@@ -187,7 +189,7 @@ Vibration - The camera will vibrate."
             if (Other.CLC("pixelguy.pixelmodding.baldiplus.custommainmenusapi"))
             {
                 CustomMainMenuSupport.sprite = AssetMan.Get<Sprite>("BT_Menu");
-                string midiPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Others", "BT_Title.mid");
+                string midiPath = Path.Combine(AssetLoader.GetModPath(this), "Core", "Others", "BT_Title.mid");
                 if (File.Exists(midiPath))
                 {
                     AssetLoader.MidiFromFile(midiPath, "BT_Title");
@@ -301,7 +303,7 @@ Vibration - The camera will vibrate."
                 throw new PlatformNotSupportedException($"Unsupported Operating System platform: {RuntimeInformation.OSDescription}");
             }
 
-            string bundlePath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "AssetBundles", bundleName);
+            string bundlePath = Path.Combine(AssetLoader.GetModPath(this), "Core", "AssetBundles", bundleName);
             if (!File.Exists(bundlePath))
             {
                 throw new FileNotFoundException($"Couldn't get AssetBundles file {bundleName} at: {bundlePath}");
@@ -655,7 +657,7 @@ Vibration - The camera will vibrate."
             LevelLoaderPlugin.Instance.roomSettings.Add("SecretRoom", SecretRoomSettings);
 
             WeightedSecretRoomAssets = new List<WeightedRoomAsset>();
-            string mainRoomPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Rooms", "SecretRoom");
+            string mainRoomPath = Path.Combine(AssetLoader.GetModPath(this), "Core", "Rooms", "SecretRoom");
             string[] roomPaths = Directory.GetFiles(mainRoomPath, "*.rbpl", SearchOption.TopDirectoryOnly);
             foreach (string filePath in roomPaths)
             {
@@ -898,7 +900,7 @@ Vibration - The camera will vibrate."
                     AllTitleCards.Add(things);
                 }
             }
-            string warTitleCardPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Others", "BT_War_TitleCard.png");
+            string warTitleCardPath = Path.Combine(AssetLoader.GetModPath(this), "Core", "Others", "BT_War_TitleCard.png");
             if (File.Exists(warTitleCardPath))
             {
                 TitleCardThings things = new TitleCardThings()
@@ -906,12 +908,12 @@ Vibration - The camera will vibrate."
                     TitleCardName = "BT_War_TitleCard",
                     TitleCardBackSprite = AssetLoader.SpriteFromFile(warTitleCardPath, new Vector2(0.5f, 0.5f), 100f)
                 };
-                warTitleCardPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Others", "BT_War_TitleCardTitle.png");
+                warTitleCardPath = Path.Combine(AssetLoader.GetModPath(this), "Core", "Others", "BT_War_TitleCardTitle.png");
                 if (File.Exists(warTitleCardPath))
                 {
                     things.TitleCardTitleSprite = AssetLoader.SpriteFromFile(warTitleCardPath, new Vector2(0.5f, 0.5f), 100f);
                 }
-                warTitleCardPath = Path.Combine(AssetLoader.GetModPath(this), ".Core", "Others", "BT_War_TitleCardSound.ogg");
+                warTitleCardPath = Path.Combine(AssetLoader.GetModPath(this), "Core", "Others", "BT_War_TitleCardSound.ogg");
                 if (File.Exists(warTitleCardPath))
                 {
                     things.TitleCardSound = ObjectCreators.CreateSoundObject(AssetLoader.AudioClipFromFile(warTitleCardPath), "Nothing", SoundType.Music, Color.white, 0f);

@@ -7,16 +7,16 @@ using UnityEngine;
 namespace ItsBaldiTimeReworked.CompatsAndSupports
 {
     [ConditionalPatchMod("levs_kittne.baldiplus.null")]
+    [HarmonyPatch(typeof(NullPlusManager))]
     public class NullModePatches
     {
-        [HarmonyPatch(typeof(NullPlusManager), "AllNotebooks")]
+        [HarmonyPatch("AllNotebooks")]
         [HarmonyPrefix]
         public static bool AllNotebooksPrefix(NullPlusManager __instance)
         {
             Shader.SetGlobalColor("_SkyboxColor", Color.black);
             RenderSettings.fogColor = Color.black;
-            BaseGameManagerPatches.AllNotebooksPrefix(__instance);
-            return false;
+            return BaseGameManagerPatches.AllNotebooksPrefix(__instance);
         }
     }
 }
