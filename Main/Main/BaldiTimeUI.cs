@@ -1,6 +1,7 @@
 ﻿using ItsBaldiTimeReworked.CompatsAndSupports;
 using ItsBaldiTimeReworked.Effects;
 using MTM101BaldAPI;
+using MTM101BaldAPI.AssetTools;
 using MTM101BaldAPI.UI;
 using System.Collections;
 using System.Collections.Generic;
@@ -40,6 +41,16 @@ namespace ItsBaldiTimeReworked.Main
         public Image? WarTimer;
         public TextMeshProUGUI? WarTimerText;
 
+        public GameObject? BBIGTimerBase_Obj;
+        public Image? BBIGTimer;
+        public Image[] BBIGTimerTexts = new Image[0];
+        public Sprite[] Segment_Sheet = new Sprite[0];
+
+        public GameObject? SMBRStyleComboBarBase_Obj;
+        public RawImage? SMBRStyleComboBarBG, SMBRStyleComboBar;
+        public TextMeshProUGUI? SMBRStyleComboBarText;
+
+
         public void Awake()
         {
             Instance = this;
@@ -58,27 +69,41 @@ namespace ItsBaldiTimeReworked.Main
             transform.SetAsFirstSibling();
 
             KeepSame();
-            if (TimerBar_Obj == null)
-            {
-                SetupTimerBar();
-            }
             if (PointDisplay_Obj == null)
             {
                 SetupPointDisplay();
             }
-            if (ComboBar_Obj == null)
+            if (BasePlugin.Instance?.ConfigMoreBBIGStyleHud == null || !BasePlugin.Instance.ConfigMoreBBIGStyleHud.Value)
             {
-                SetupComboBar();
+                if (ComboBar_Obj == null)
+                {
+                    SetupComboBar();
+                }
+                if (WarTimerBase_Obj == null)
+                {
+                    SetupWarTimer();
+                }
+                if (TimerBar_Obj == null)
+                {
+                    SetupTimerBar();
+                }
+                RectTransform TimerBar_Obj_RectTransform = TimerBar_Obj.GetOrAddComponent<RectTransform>();
+                TimerBar_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, -48f, 0f);
+                RectTransform WarTimer_Obj_RectTransform = WarTimerBase_Obj.GetOrAddComponent<RectTransform>();
+                WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, 35f, 0f);
             }
-            if (WarTimerBase_Obj == null)
+            else
             {
-                SetupWarTimer();
+                if (BBIGTimerBase_Obj == null)
+                {
+                    SetupBBIGTimer();
+                }
+                if (SMBRStyleComboBarBase_Obj == null)
+                {
+                    SetupSMBRStyleComboBar();
+                }
+                BBIGTimerBase_Obj.GetOrAddComponent<RectTransform>().anchoredPosition3D = Vector3.zero;
             }
-
-            RectTransform TimerBar_Obj_RectTransform = TimerBar_Obj.GetOrAddComponent<RectTransform>();
-            TimerBar_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, -48f, 0f);
-            RectTransform WarTimer_Obj_RectTransform = WarTimerBase_Obj.GetOrAddComponent<RectTransform>();
-            WarTimer_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, 35f, 0f);
         }
         public void Update()
         {
@@ -98,6 +123,14 @@ namespace ItsBaldiTimeReworked.Main
             if (WarTimerBase_Obj != null)
             {
                 UpdateWarTimer();
+            }
+            if (BBIGTimerBase_Obj != null)
+            {
+                UpdateBBIGTimer();
+            }
+            if (SMBRStyleComboBarBase_Obj != null)
+            {
+                UpdateSMBRStyleComboBar();
             }
         }
 
@@ -119,6 +152,51 @@ namespace ItsBaldiTimeReworked.Main
             {
                 transform.localScale = Vector3.zero;
             }
+        }
+
+        public void SetupBBIGTimer()
+        {
+            BBIGTimerBase_Obj = new GameObject("BBIGTimer");
+            BBIGTimerBase_Obj.transform.SetParent(gameObject.transform);
+            BBIGTimerBase_Obj.transform.localScale = Vector3.one;
+            var BBIGTimerBase_Obj_RectTransform = BBIGTimerBase_Obj.GetOrAddComponent<RectTransform>();
+            BBIGTimerBase_Obj_RectTransform.anchoredPosition3D = new Vector3(0f, 0f, 0f);
+            BBIGTimerBase_Obj_RectTransform.anchorMax = new Vector2(0.5f, 1f);
+            BBIGTimerBase_Obj_RectTransform.anchorMin = new Vector2(0.5f, 1f);
+            BBIGTimerBase_Obj_RectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+            BBIGTimer = new GameObject("Image").AddComponent<Image>();
+            BBIGTimer.transform.SetParent(BBIGTimerBase_Obj.transform);
+            BBIGTimer.transform.localScale = Vector3.one;
+            BBIGTimer.rectTransform.sizeDelta = new Vector2(158f, 54f);
+            BBIGTimer.rectTransform.pivot = new Vector2(0.5f, 0f);
+            BBIGTimer.rectTransform.anchoredPosition3D = Vector3.zero;
+            BBIGTimer.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_BBIGTimerBar");
+
+            Segment_Sheet = new Sprite[11];
+            for (int i = 0; i < 11; i++)
+            {
+                Segment_Sheet[i] = AssetFinder.FindOfTypeWithName<Sprite>($"Segment_Sheet_{i}", true);
+            }
+
+            BBIGTimerTexts = new Image[5];
+            Image OhYes(string i, Vector3 Pos, int sprite = 0)
+            {
+                var image = new GameObject($"Text ({i})").AddComponent<Image>();
+                image.transform.SetParent(BBIGTimerBase_Obj.transform);
+                image.transform.localScale = Vector3.one;
+                image.rectTransform.sizeDelta = new Vector2(32f, 32f);
+                image.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                image.rectTransform.anchoredPosition3D = Pos;
+                image.sprite = Segment_Sheet[sprite];
+                return image;
+            }
+            BBIGTimerTexts[0] = OhYes("0", new Vector3(-34f, 25f, 0f));
+            BBIGTimerTexts[1] = OhYes("1", new Vector3(-12f, 25f, 0f));
+            BBIGTimerTexts[2] = OhYes("2", new Vector3(20f, 25f, 0f));
+            BBIGTimerTexts[3] = OhYes("3", new Vector3(42f, 25f, 0f));
+            BBIGTimerTexts[4] = OhYes(":", new Vector3(-20f, 25f, 0f), 10);
+            BBIGTimerTexts[4].rectTransform.sizeDelta = new Vector2(64f, 32f);
         }
 
         public void SetupTimerBar()
@@ -165,7 +243,7 @@ namespace ItsBaldiTimeReworked.Main
             GameObject TimerBarBaldiFace_Obj = new GameObject("TimerBarBaldiFace");
             TimerBarBaldiFace_Obj.transform.SetParent(TimerBar_Obj.transform, false);
             TimerBarBaldiFace = TimerBarBaldiFace_Obj.AddComponent<Image>();
-            TimerBarBaldiFace.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_TimerBar_3");
+            TimerBarBaldiFace.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_TimerBar_Baldi_Sheet_0");
             TimerBarBaldiFace.rectTransform.sizeDelta = new Vector2(96f, 96f);
             TimerBarBaldiFace.rectTransform.anchoredPosition3D = new Vector3(128f, 0f, 0f);
 
@@ -189,9 +267,69 @@ namespace ItsBaldiTimeReworked.Main
             TimerBarText.fontSize = 24f;
             TimerBarText.text = TimerBarTextShadow.text;
         }
+
+        public void UpdateBBIGTimer()
+        {
+            if (BaldiTimeManager.Instance == null || BBIGTimerBase_Obj == null)
+            {
+                return;
+            }
+            BBIGTimerBase_Obj.transform.localScale = Vector3.one;
+            if (Other.CLC("Nil.NullscapeinBB"))
+            {
+                if (NullscapeinBBCompats.ContainCurse("NoBaldiTimeTimerDisplay"))
+                {
+                    BBIGTimerBase_Obj.transform.localScale = Vector3.zero;
+                }
+            }
+            float displayTime = BaldiTimeManager.Instance.pizzaTimer;
+            if (BaldiTimeManager.Instance.war)
+            {
+                displayTime = BaldiTimeManager.Instance.warTimer;
+            }
+            string m = Mathf.Floor(displayTime / 60f).ToString("00");
+            if (m.Length > 2)
+            {
+                m = "99";
+            }
+            string n = (displayTime % 60f).ToString("00");
+            void JustDoIt(int i, string text)
+            {
+                if (BBIGTimerTexts.Length <= i + 1 || BBIGTimerTexts[i] == null)
+                {
+                    return;
+                }
+                string find = text == "-" ? "0" : text;
+                BBIGTimerTexts[i].sprite = Segment_Sheet[int.Parse(find)];
+            }
+            JustDoIt(0, m.Substring(0, 1));
+            JustDoIt(1, m.Substring(1, 1));
+            JustDoIt(2, n.Substring(0, 1));
+            JustDoIt(3, n.Substring(1, 1));
+            foreach (var i in BBIGTimerTexts)
+            {
+                if (i != null)
+                {
+                    if (BaldiTimeManager.Instance.war || BaldiTimeManager.Instance.pizzaTimer <= 0f)
+                    {
+                        i.color = Color.red;
+                    }
+                    else if (BaldiTimeManager.Instance.pizzaTimer >= 60f)
+                    {
+                        i.color = Color.white;
+                    }
+                    else
+                    {
+                        var edit = BaldiTimeManager.Instance.pizzaTimer / 60f;
+                        i.color = new Color(1f, edit, edit, 1f);
+                    }
+                }
+            }
+        }
+
         public void UpdateTimerBar()
         {
-            if (BaldiTimeManager.Instance == null)
+            if (BaldiTimeManager.Instance == null || TimerBar_Obj == null)
             {
                 return;
             }
@@ -216,11 +354,11 @@ namespace ItsBaldiTimeReworked.Main
 
                 if (TimerBarTimer % 2f > 1f)
                 {
-                    TimerBarBaldiFace.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_TimerBar_3");
+                    TimerBarBaldiFace.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_TimerBar_Baldi_Sheet_0");
                 }
                 else
                 {
-                    TimerBarBaldiFace.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_TimerBar_4");
+                    TimerBarBaldiFace.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_TimerBar_Baldi_Sheet_1");
                 }
 
                 TimerBarBackground.rectTransform.anchoredPosition3D = new Vector3(128f - 256f * (TimerBarTimer / 20f), 0f, 0f);
@@ -238,6 +376,23 @@ namespace ItsBaldiTimeReworked.Main
             {
                 TimerBarTimer = 0f;
             }
+        }
+
+        public IEnumerator BBIGTimerFall(float time = 3f)
+        {
+            if (BBIGTimerBase_Obj == null)
+            {
+                yield break;
+            }
+            float timer = 0f;
+            while (timer < time)
+            {
+                timer += Time.deltaTime;
+                BBIGTimerBase_Obj.GetComponent<RectTransform>().anchoredPosition3D = new Vector3(0f, 0f - 54f * (timer / time), 0f);
+                yield return null;
+            }
+            BBIGTimerBase_Obj.GetComponent<RectTransform>().anchoredPosition3D = new Vector3(0f, -54f, 0f);
+            yield break;
         }
 
         public IEnumerator TimerBarRaise()
@@ -261,31 +416,49 @@ namespace ItsBaldiTimeReworked.Main
             yield break;
         }
 
+        public IEnumerator BBIGTimerRaise(float time = 3f)
+        {
+            if (BBIGTimerBase_Obj == null)
+            {
+                yield break;
+            }
+            float timer = 0f;
+            while (timer < time)
+            {
+                timer += Time.deltaTime;
+                BBIGTimerBase_Obj.GetComponent<RectTransform>().anchoredPosition3D = new Vector3(0f, -54f + 54f * (timer / time), 0f);
+                yield return null;
+            }
+            BBIGTimerBase_Obj.GetComponent<RectTransform>().anchoredPosition3D = Vector3.zero;
+            yield break;
+        }
+
         public IEnumerator TimerBarFall()
         {
-            if (TimerBar_Obj == null)
+            if (TimerBar_Obj == null || TimerBarBaldiFace == null)
             {
                 yield break;
             }
 
-            float timer = 0f;
-            while (timer < 0.5f)
-            {
-                timer += Time.deltaTime;
-                TimerBarBaldiFace.transform.localScale = new Vector3(1f - 1f * timer / 0.5f, 1f, 1f);
-                yield return null;
-            }
-            TimerBarBaldiFace.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_TimerBar_5");
-            timer = 0f;
-            while (timer < 0.5f)
-            {
-                timer += Time.deltaTime;
-                TimerBarBaldiFace.transform.localScale = new Vector3(1f * timer / 0.5f, 1f, 1f);
-                yield return null;
-            }
-            TimerBarBaldiFace.transform.localScale = Vector3.one;
+            Singleton<CoreGameManager>.Instance.audMan.PlaySingle(BasePlugin.AssetMan.Get<SoundObject>("BT_BaldiFaceLaugh"));
 
-            yield return new WaitForSeconds(2f);
+            float timer = 0f;
+            while (timer < 0.4f)
+            {
+                timer += Time.deltaTime;
+                for (int i = 0; i < 8; i++)
+                {
+                    if (timer < 0.4f / 8f * (i + 1))
+                    {
+                        TimerBarBaldiFace.sprite = BasePlugin.AssetMan.Get<Sprite>($"BT_TimerBar_Baldi_Sheet_{i + 2}");
+                        break;
+                    }
+                }
+                yield return null;
+            }
+            TimerBarBaldiFace.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_TimerBar_Baldi_Sheet_9");
+
+            yield return new WaitForSeconds(2.6f);
 
             RectTransform TimerBar_Obj_RectTransform = TimerBar_Obj.GetOrAddComponent<RectTransform>();
             timer = 0f;
@@ -477,6 +650,43 @@ namespace ItsBaldiTimeReworked.Main
             }
         }
 
+        public void SetupSMBRStyleComboBar()
+        {
+            SMBRStyleComboBarBase_Obj = new GameObject("SMBRStyleComboBarBase");
+            SMBRStyleComboBarBase_Obj.transform.SetParent(transform);
+            SMBRStyleComboBarBase_Obj.transform.localScale = Vector3.one;
+            var rectTransform = SMBRStyleComboBarBase_Obj.AddComponent<RectTransform>();
+            rectTransform.anchorMax = new Vector2(0f, 1f);
+            rectTransform.anchorMin = new Vector2(0f, 1f);
+            rectTransform.anchoredPosition3D = new Vector3(4f, -94f, 0f);
+
+            SMBRStyleComboBarBG = new GameObject("BG").AddComponent<RawImage>();
+            SMBRStyleComboBarBG.transform.SetParent(SMBRStyleComboBarBase_Obj.transform);
+            SMBRStyleComboBarBG.transform.localScale = Vector3.one;
+            SMBRStyleComboBarBG.rectTransform.anchoredPosition3D = Vector3.zero;
+            SMBRStyleComboBarBG.rectTransform.sizeDelta = new Vector2(120f, 5f);
+            SMBRStyleComboBarBG.rectTransform.pivot = new Vector2(0f, 0.5f);
+            SMBRStyleComboBarBG.color = Color.black;
+
+            SMBRStyleComboBar = new GameObject("Overlay").AddComponent<RawImage>();
+            SMBRStyleComboBar.transform.SetParent(SMBRStyleComboBarBase_Obj.transform);
+            SMBRStyleComboBar.transform.localScale = Vector3.one;
+            SMBRStyleComboBar.rectTransform.anchoredPosition3D = new Vector3(1f, 0f, 0f);
+            SMBRStyleComboBar.rectTransform.sizeDelta = new Vector2(118f, 3f);
+            SMBRStyleComboBar.rectTransform.pivot = new Vector2(0f, 0.5f);
+            SMBRStyleComboBar.color = new Color(0.666f, 0f, 1f, 1f);
+
+            SMBRStyleComboBarText = new GameObject("Text").AddComponent<TextMeshProUGUI>();
+            SMBRStyleComboBarText.transform.SetParent(SMBRStyleComboBarBase_Obj.transform);
+            SMBRStyleComboBarText.transform.localScale = Vector3.one;
+            SMBRStyleComboBarText.rectTransform.anchoredPosition3D = Vector3.zero;
+            SMBRStyleComboBarText.rectTransform.sizeDelta = new Vector2(200f, 200f);
+            SMBRStyleComboBarText.rectTransform.pivot = new Vector2(0f, 1f);
+            SMBRStyleComboBarText.color = Color.black;
+            SMBRStyleComboBarText.alignment = TextAlignmentOptions.TopLeft;
+            SMBRStyleComboBarText.text = "325 Combo!";
+        }
+
         public void SetupComboBar()
         {
             ComboBar_Obj = new GameObject("ComboBar");
@@ -524,9 +734,10 @@ namespace ItsBaldiTimeReworked.Main
             ComboBarText.text = Other.GLT("Hud_Combo");
             TextOutline.CreateOutline(ComboBarText, Color.black, Color.white);
         }
+
         public void UpdateComboBar()
         {
-            if (BaldiTimeManager.Instance == null)
+            if (BaldiTimeManager.Instance == null || ComboBarNiddle == null || ComboBar_Obj == null || ComboBarText == null)
             {
                 return;
             }
@@ -569,6 +780,41 @@ namespace ItsBaldiTimeReworked.Main
             else
             {
                 ComboBarNiddle.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_ComboDisplay_2");
+            }
+        }
+
+        public void UpdateSMBRStyleComboBar()
+        {
+            if (BaldiTimeManager.Instance == null || SMBRStyleComboBar == null || SMBRStyleComboBarText == null || SMBRStyleComboBarBase_Obj == null)
+            {
+                return;
+            }
+            float comboTimer = BaldiTimeManager.Instance.comboTimer;
+            float comboTimerMax = BaldiTimeManager.Instance.comboTimerMax;
+            if (comboTimer > 0 && BaldiTimeManager.Instance.combo > 0)
+            {
+                ComboBarTimer += Time.deltaTime;
+                ComboBarTimer = math.min(0.75f, ComboBarTimer);
+                SMBRStyleComboBar.rectTransform.sizeDelta = new Vector2(118f * (comboTimer / comboTimerMax), 3f);
+            }
+            else
+            {
+                ComboBarTimer -= Time.deltaTime;
+                ComboBarTimer = math.max(0f, ComboBarTimer);
+                SMBRStyleComboBar.rectTransform.sizeDelta = Vector3.zero;
+            }
+            RectTransform rectTransform = SMBRStyleComboBarBase_Obj.GetOrAddComponent<RectTransform>();
+            rectTransform.anchoredPosition3D = new Vector3(-124f + Mathf.Round(128f * Mathf.Sin((ComboBarTimer / 0.75f) * Mathf.PI / 2f)), -94f, 0f);
+
+            SMBRStyleComboBarText.text = string.Format(Other.GLT("Hud_Combo"), BaldiTimeManager.Instance.combo.ToString());
+
+            if (BaldiTimeManager.Instance.comboKeep)
+            {
+                SMBRStyleComboBar.color = new Color(0.666f, 0f, 1f, 1f);
+            }
+            else
+            {
+                SMBRStyleComboBar.color = Color.white;
             }
         }
 
@@ -714,8 +960,13 @@ namespace ItsBaldiTimeReworked.Main
                 WarTimer.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_WarTimer_1");
             }
         }
+
         public IEnumerator WarTimerRaise()
         {
+            if (WarTimerBase_Obj == null)
+            {
+                yield break;
+            }
             RectTransform WarTimer_Obj_RectTransform = WarTimerBase_Obj.GetOrAddComponent<RectTransform>();
 
             float timer = 0f;

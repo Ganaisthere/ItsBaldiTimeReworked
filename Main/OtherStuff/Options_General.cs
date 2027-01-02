@@ -7,9 +7,18 @@ namespace ItsBaldiTimeReworked.OtherStuff
 {
     internal class Options_General : CustomOptionsCategory
     {
+        public static Options_General? Instance { get; internal set; }
         public AdjustmentBars? MusicVolumeBar;
         public TextMeshProUGUI? MusicVolumeBarText;
         public StandardMenuButton? CameraStyle;
+        public MenuToggle?
+            ToggleBaldiFaceAfterImage,
+            ToggleMoreBBIGStyleHud;
+
+        public void Awake()
+        {
+            Instance = this;
+        }
 
         public override void Build()
         {
@@ -40,15 +49,35 @@ namespace ItsBaldiTimeReworked.OtherStuff
                 Color.black);
             AddTooltip(CameraStyle, Other.GLT("Tip_CameraStyle"));
 
-            BasePlugin.ToggleBaldiFaceAfterImage = CreateToggle(
+            ToggleBaldiFaceAfterImage = CreateToggle(
                 "ToggleBaldiFaceAfterImage",
                 Other.GLT("Opt_BaldiFaceEffects"),
                 BasePlugin.Instance.ConfigBaldiFaceAfterImage.Value,
                 new Vector3(130f, -40f, 0f),
                 360f);
-            AddTooltip(BasePlugin.ToggleBaldiFaceAfterImage, Other.GLT("Tip_BaldiFaceEffects"));
+            AddTooltip(ToggleBaldiFaceAfterImage, Other.GLT("Tip_BaldiFaceEffects"));
+
+            ToggleMoreBBIGStyleHud = CreateToggle(
+                "ToggleBaldiFaceAfterImage",
+                Other.GLT("Opt_MoreBBIGStyleHud"),
+                BasePlugin.Instance.ConfigMoreBBIGStyleHud.Value,
+                new Vector3(130f, -80f, 0f),
+                360f);
+            AddTooltip(ToggleMoreBBIGStyleHud, Other.GLT("Tip_MoreBBIGStyleHud"));
 
             Reflesh();
+        }
+
+        public void Update()
+        {
+            if (BasePlugin.Instance?.ConfigBaldiFaceAfterImage != null && ToggleBaldiFaceAfterImage != null)
+            {
+                BasePlugin.Instance.ConfigBaldiFaceAfterImage.Value = ToggleBaldiFaceAfterImage.Value;
+            }
+            if (BasePlugin.Instance?.ConfigMoreBBIGStyleHud != null && ToggleMoreBBIGStyleHud != null)
+            {
+                BasePlugin.Instance.ConfigMoreBBIGStyleHud.Value = ToggleMoreBBIGStyleHud.Value;
+            }
         }
 
         public void ChangeMusicVolume()

@@ -19,6 +19,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
             {
                 BaldiTimeManager.Instance.AddCombo(0f, 1.5f);
             }
+            Destroy(gameObject);
             return true;
         }
     }

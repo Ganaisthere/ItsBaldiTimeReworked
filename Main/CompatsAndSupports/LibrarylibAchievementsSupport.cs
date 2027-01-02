@@ -33,7 +33,7 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
 
             AA("SecretExplorer", AchievementSection.Rooms, AchievementRarity.Rare);
 
-            //AA("Treasure", AchievementSection.Items, AchievementRarity.Epic);
+            AA("Treasure", AchievementSection.Items, AchievementRarity.Epic);
 
             AA("DRank", AchievementSection.Floors, AchievementRarity.Rare);
             AA("SRank", AchievementSection.Floors, AchievementRarity.Rare);

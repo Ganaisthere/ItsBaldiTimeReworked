@@ -35,11 +35,21 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             LevelStudioPlugin.Instance.selectableTextures.Add("BT_SecretRoomTile_Floor");
             LevelStudioPlugin.Instance.selectableTextures.Add("BT_SecretRoomTile_Wall");
             LevelStudioPlugin.Instance.defaultRoomTextures.Add(
-                "SecretRoom",
+                "BT_SecretRoom",
                 new TextureContainer(
                     "BT_SecretRoomTile_Floor",
                     "BT_SecretRoomTile_Wall",
                     "BT_SecretRoomTile_Ceil"));
+
+            LevelStudioPlugin.Instance.selectableTextures.Add("BT_TreasureRoomTile_Ceil");
+            LevelStudioPlugin.Instance.selectableTextures.Add("BT_TreasureRoomTile_Floor");
+            LevelStudioPlugin.Instance.selectableTextures.Add("BT_TreasureRoomTile_Wall");
+            LevelStudioPlugin.Instance.defaultRoomTextures.Add(
+                "BT_TreasureRoom",
+                new TextureContainer(
+                    "BT_TreasureRoomTile_Floor",
+                    "BT_TreasureRoomTile_Wall",
+                    "BT_TreasureRoomTile_Ceil"));
 
             EditorInterfaceModes.AddModeCallback(Add);
         }
@@ -52,6 +62,7 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
                 EditorInterfaceModes.AddToolToCategory(mode, "items", new ItemTool(item, BasePlugin.AssetMan.Get<ItemObject>(item).itemSpriteSmall, true));
             }
             AddItemObject("BaldiClock");
+            AddItemObject("Treasure");
 
             //NPC
             void AddNPC(string npc)
@@ -79,6 +90,14 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             AddNpcPoster("BaldiWhenTimeOut");
             AddNpcPoster("BaldloonRed");
 
+            void AddPoster(string name)
+            {
+                EditorInterfaceModes.AddToolToCategory(mode, "posters", new PosterTool(name));
+            }
+            AddPoster("BT_TreasureRoomTorch");
+            AddPoster("BT_Balls");
+            AddPoster("BT_TheRoaringBald");
+
             //Objects
             void AddObjects(string @object, string sprite)
             {
@@ -88,11 +107,12 @@ namespace ItsBaldiTimeReworked.CompatsAndSupports
             AddObjects("SecretEyesLinked", "BT_Editor_Object_SecretEyesLinked");
 
             //Rooms
-            void AddRoom(string room)
+            void AddRoom(string room, string sprite)
             {
-                EditorInterfaceModes.AddToolToCategory(mode, "rooms", new RoomTool(room, BasePlugin.AssetMan.Get<Sprite>($"BT_Editor_Room_{room}")));
+                EditorInterfaceModes.AddToolToCategory(mode, "rooms", new RoomTool(room, BasePlugin.AssetMan.Get<Sprite>(sprite)));
             }
-            AddRoom("SecretRoom");
+            AddRoom("BT_SecretRoom", "BT_Editor_Room_SecretRoom");
+            AddRoom("BT_TreasureRoom", "BT_Editor_Room_TreasureRoom");
         }
     }
 }

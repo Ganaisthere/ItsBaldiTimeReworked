@@ -348,7 +348,7 @@ namespace ItsBaldiTimeReworked.NpcsItemsRoomsAndMore
                 touchSodaTimer = 0f;
                 edit /= 30f;
                 var realspeed = edit * speed;
-                npc.transform.position += npc.transform.forward * Time.deltaTime * (Other.CLC("Nil.NullscapeinBB") ? realspeed : realspeed * 1.2f) * npc.TimeScale;
+                npc.transform.position += npc.transform.forward * Time.deltaTime * (Other.CLC("Nil.NullscapeinBB") ? realspeed * 1.2f : realspeed) * npc.TimeScale;
             }
         }
 

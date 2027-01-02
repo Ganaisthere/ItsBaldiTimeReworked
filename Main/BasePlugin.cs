@@ -10,6 +10,7 @@ using MTM101BaldAPI;
 using MTM101BaldAPI.AssetTools;
 using MTM101BaldAPI.ObjectCreation;
 using MTM101BaldAPI.OptionsAPI;
+using MTM101BaldAPI.Reflection;
 using MTM101BaldAPI.Registers;
 using MTM101BaldAPI.SaveSystem;
 using NilLib.Builders;
@@ -27,7 +28,7 @@ using static ItsBaldiTimeReworked.Main.TitleCardAnimations;
 
 namespace ItsBaldiTimeReworked
 {
-    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.6.1")]
+    [BepInPlugin("ganaisthere.plus.itsbalditimereworked", "Its Baldi Time: Reworked", "0.3.7.0")]
 
     [BepInDependency("mtm101.rulerp.bbplus.baldidevapi")]
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudioloader")]
@@ -38,7 +39,6 @@ namespace ItsBaldiTimeReworked
     [BepInDependency("mtm101.rulerp.baldiplus.levelstudio", DependencyFlags.SoftDependency)]
     [BepInDependency("skid.librarylib", DependencyFlags.SoftDependency)]
     [BepInDependency("Nil.NullscapeinBB", DependencyFlags.SoftDependency)]//Yay Nil Fix It
-    [BepInDependency("levs_kittne.baldiplus.null", DependencyFlags.SoftDependency)]//Why Bro
     [BepInDependency("wazkitta.plusmod.pluszones", DependencyFlags.SoftDependency)]
     //[BepInDependency("mtm101.rulerp.baldiplus.texturepacks", DependencyFlags.SoftDependency)]//Neen't
     //[BepInDependency("il.modded.raldi.tweaks", DependencyFlags.SoftDependency)]//IDK why it's broken
@@ -50,19 +50,25 @@ namespace ItsBaldiTimeReworked
 
         //---------------------------------------------------------------------
 
-        public ConfigEntry<bool>? ConfigShowToppins;
-        public ConfigEntry<bool>? ConfigLapPortalPositions;
-        public ConfigEntry<bool>? ConfigOpeningAnimations;
+        public ConfigEntry<bool>?
+            ConfigShowToppins,
+            ConfigLapPortalPositions,
+            ConfigOpeningAnimations,
+            ConfigBaldiFaceAfterImage,
+            ConfigRemoveAllBaldiTimeAchievements,
+            ConfigAlwaysWarTimer,
+            ConfigBaldiOnlyWalk,
+            ConfigParryEntitys,
+            ConfigMoreBBIGStyleHud,
+            ConfigBaldiFaceInLap3;
+
         public ConfigEntry<int>? ConfigMusicVolume;
+
         public ConfigEntry<CameraShakeStyle>? ConfigCameraShakeStyle;
-        public ConfigEntry<float>? ConfigCameraShakeSpeed;
-        public ConfigEntry<float>? ConfigCameraShakeIntensity;
-        public ConfigEntry<bool>? ConfigBaldiFaceAfterImage;
-        public ConfigEntry<bool>? ConfigRemoveAllBaldiTimeAchievements;
-        public ConfigEntry<bool>? ConfigAlwaysWarTimer;
-        public ConfigEntry<bool>? ConfigBaldiOnlyWalk;
-        public ConfigEntry<bool>? ConfigParryEntitys;
-        //public ConfigEntry<TimeOutStyle>? ConfigTimeOutStyle;
+
+        public ConfigEntry<float>?
+            ConfigCameraShakeSpeed,
+            ConfigCameraShakeIntensity;
 
         //---------------------------------------------------------------------
 
@@ -70,22 +76,10 @@ namespace ItsBaldiTimeReworked
 
         //----------------------------------------------------------------------
 
-        public static RoomCategory SRCategory { get; internal set; }
-        public static List<WeightedRoomAsset> WeightedSecretRoomAssets { get; internal set; } = new List<WeightedRoomAsset>();
-        internal static bool SOCreate = false;
-
-        //----------------------------------------------------------------------
-
-        public void Update()
-        {
-            if (ToggleBaldiFaceAfterImage != null)
-            {
-                if (ToggleBaldiFaceAfterImage.gameObject != null)
-                {
-                    ConfigBaldiFaceAfterImage.Value = ToggleBaldiFaceAfterImage.Value;
-                }
-            }
-        }
+        public static RoomCategory SecretRoomCategory { get; internal set; }
+        public static List<WeightedRoomAsset> SecretRoomAssets { get; internal set; } = new List<WeightedRoomAsset>();
+        public static RoomCategory TreasureRoomCategory { get; internal set; }
+        public static List<WeightedRoomAsset> TreasureRoomAssets { get; internal set; } = new List<WeightedRoomAsset>();
 
         //---------------------------------------------------------------------
         public void Awake()
@@ -112,6 +106,13 @@ TimeOutAndSuperBaldi - Time Out Event And SuperBaldi (Fly Though Walls And Slap 
                 "Music Volume",
                 10,
                 "The volume of the music in this mod. (Max 10, Min 0)"
+            );
+            ConfigMoreBBIGStyleHud = Config.Bind
+            (
+                "General",
+                "More BBIG Style Hud",
+                false,
+                "If true, Baldi Time's hud will more like in \'Baldi's Basics in Gamemodes\' styles."
             );
             ConfigBaldiFaceAfterImage = Config.Bind
             (
@@ -171,7 +172,14 @@ Vibration - The camera will vibrate."
                 "Modifiers",
                 "Always War Timer",
                 false,
-                "If true, If true, there will be a WAR mechanism on every floor/level."
+                "If true, there will be a WAR mechanism on every floor/level."
+            );
+            ConfigBaldiFaceInLap3 = Config.Bind
+            (
+                "Modifiers",
+                "BaldiFaceInLap3",
+                false,
+                "If true, BaldiFace will spawn in Lap3. (Just like in V0.2.3.0)"
             );
 
             Instance = this;
@@ -341,6 +349,7 @@ Vibration - The camera will vibrate."
             AddGameoverExtraBackGrounds();
             AddSpoopMusics();
             AddSecretRoomMusics();
+            AddTreasureTextures();
 
             yield return 1;
             yield return "Adding ItemObject: BaldiClock";
@@ -368,6 +377,33 @@ Vibration - The camera will vibrate."
                 .Build();
             AssetMan.Add("BaldiClock", BaldiClock);
             LevelLoaderPlugin.Instance.itemObjects.Add("BaldiClock", BaldiClock);
+
+            yield return 1;
+            yield return "Adding ItemObject: Treasure";
+
+            ItemObject Treasure = new ItemBuilder(Info)
+                .SetNameAndDescription("Itm_Treasure", "Desc_Treasure")
+                .SetSprites(AssetMan.Get<Sprite>("BT_TreasuresPlaceholderIcon_Large"), AssetMan.Get<Sprite>("BT_TreasuresPlaceholderIcon_Large"))
+                .SetEnum("Treasure")
+                .SetShopPrice(12251225)
+                .SetGeneratorCost(12251225)
+                .SetItemComponent<ITM_Treasure>()
+                .SetMeta(
+                    ItemFlags.InstantUse,
+                    new string[]
+                    {
+                        "Treasure",
+                        "crmp_iou_sticker_nooverride",
+                        "crmp_iou_sticker_nodisguise",
+                        "BT_NotRespawnInLap3+",
+                        "YTPs",
+                        "YTP"
+                    })
+                .SetAsInstantUse()
+                .SetPickupSound(AssetMan.Get<SoundObject>("BT_TreasureFind"))
+                .Build();
+            AssetMan.Add("Treasure", Treasure);
+            LevelLoaderPlugin.Instance.itemObjects.Add("Treasure", Treasure);
 
             //MTM101BaldAPI.Registers.ItemMetaStorage.Instance.Get(null).tags.Contains("");
 
@@ -623,41 +659,47 @@ Vibration - The camera will vibrate."
             LevelLoaderPlugin.Instance.basicObjects.Add("SecretEyesLinked", SecretEyesButAutoSpawnLinkedSecretEyes_Obj);
 
             yield return 1;
+            yield return "Adding Posters...";
+
+            void AddPosters(string name)
+            {
+                LevelLoaderPlugin.Instance.posterAliases.Add(name, ObjectCreators.CreatePosterObject(AssetMan.Get<Texture2D>(name), new PosterTextData[] { }));
+            }
+            AddPosters("BT_TreasureRoomTorch");
+            AddPosters("BT_Balls");
+            AddPosters("BT_TheRoaringBald");
+
+            yield return 1;
             yield return "Adding Room: SecretRoom";
 
-            Texture2D SRT_C = AssetMan.Get<Texture2D>("BT_SecretRoomTile_Ceil");
-            Texture2D SRT_F = AssetMan.Get<Texture2D>("BT_SecretRoomTile_Floor");
-            Texture2D SRT_W = AssetMan.Get<Texture2D>("BT_SecretRoomTile_Wall");
-            Texture2D SRD_C = AssetMan.Get<Texture2D>("BT_Balls_Closed");
-            Texture2D SRD_O = AssetMan.Get<Texture2D>("BT_Balls_Opened");
+            LevelLoaderPlugin.Instance.roomTextureAliases.Add("BT_SecretRoomTile_Ceil", AssetMan.Get<Texture2D>("BT_SecretRoomTile_Ceil"));
+            LevelLoaderPlugin.Instance.roomTextureAliases.Add("BT_SecretRoomTile_Floor", AssetMan.Get<Texture2D>("BT_SecretRoomTile_Floor"));
+            LevelLoaderPlugin.Instance.roomTextureAliases.Add("BT_SecretRoomTile_Wall", AssetMan.Get<Texture2D>("BT_SecretRoomTile_Wall"));
 
-            LevelLoaderPlugin.Instance.roomTextureAliases.Add("BT_SecretRoomTile_Ceil", SRT_C);
-            LevelLoaderPlugin.Instance.roomTextureAliases.Add("BT_SecretRoomTile_Floor", SRT_F);
-            LevelLoaderPlugin.Instance.roomTextureAliases.Add("BT_SecretRoomTile_Wall", SRT_W);
-
-            StandardDoorMats SRD = ObjectCreators.CreateDoorDataObject("BallsDoor", SRD_O, SRD_C);
+            StandardDoorMats SRD = ObjectCreators.CreateDoorDataObject("BallsDoor", AssetMan.Get<Texture2D>("BT_Balls_Opened"), AssetMan.Get<Texture2D>("BT_Balls_Closed"));
 
             RoomFunctionContainer secretRoomFunctionContainer = RoomFunctionContainerBuilder.CreateBaseObject()
                 .SetName("BT_SecretRoomFunctionContainer")
                 .AddFunction<SecretRoomFunction>(out _)
                 .AddFunction<CoverRoomFunction>(out _)
-                .AddFunction<CoverInGameRoomFunction>(out _)
+                .AddFunction(out CoverInGameRoomFunction function0)
                 .AddFunction<BlockNavigationRoomFunction>(out _)
                 .Build();
-            secretRoomFunctionContainer.gameObject.GetComponent<CoverInGameRoomFunction>().hardCover = true;
+            function0.hardCover = true;
 
             AssetMan.Add("BT_SecretRoomFunctionContainer", secretRoomFunctionContainer);
 
-            SRCategory = EnumExtensions.ExtendEnum<RoomCategory>("SecretRoom");
-            RoomSettings SecretRoomSettings = new RoomSettings(SRCategory, RoomType.Room, Color.clear, SRD)
+            SecretRoomCategory = EnumExtensions.ExtendEnum<RoomCategory>("BT_SecretRoom");
+            RoomSettings SecretRoomSettings = new RoomSettings(SecretRoomCategory, RoomType.Room, Color.clear, SRD)
             {
                 container = secretRoomFunctionContainer,
             };
 
-            LevelLoaderPlugin.Instance.roomSettings.Add("SecretRoom", SecretRoomSettings);
+            LevelLoaderPlugin.Instance.roomSettings.Add("BT_SecretRoom", SecretRoomSettings);
 
-            WeightedSecretRoomAssets = new List<WeightedRoomAsset>();
+            SecretRoomAssets = new List<WeightedRoomAsset>();
             string mainRoomPath = Path.Combine(AssetLoader.GetModPath(this), "Core", "Rooms", "SecretRoom");
+            Directory.CreateDirectory(mainRoomPath);
             string[] roomPaths = Directory.GetFiles(mainRoomPath, "*.rbpl", SearchOption.TopDirectoryOnly);
             foreach (string filePath in roomPaths)
             {
@@ -666,7 +708,57 @@ Vibration - The camera will vibrate."
                 asset.spawnWeight = 500;
                 asset.maxItemValue = 300;
                 asset.minItemValue = 50;
-                WeightedSecretRoomAssets.Add
+                SecretRoomAssets.Add
+                (
+                    new WeightedRoomAsset()
+                    {
+                        selection = asset,
+                        weight = 100
+                    }
+                );
+                reader.Close();
+            }
+
+            yield return 1;
+            yield return "Adding Room: TreasureRoom";
+
+            LevelLoaderPlugin.Instance.roomTextureAliases.Add("BT_TreasureRoomTile_Ceil", AssetMan.Get<Texture2D>("BT_TreasureRoomTile_Ceil"));
+            LevelLoaderPlugin.Instance.roomTextureAliases.Add("BT_TreasureRoomTile_Floor", AssetMan.Get<Texture2D>("BT_TreasureRoomTile_Floor"));
+            LevelLoaderPlugin.Instance.roomTextureAliases.Add("BT_TreasureRoomTile_Wall", AssetMan.Get<Texture2D>("BT_TreasureRoomTile_Wall"));
+
+            StandardDoorMats TRD = ObjectCreators.CreateDoorDataObject("TreasureRoomDoor", AssetMan.Get<Texture2D>("BT_TreasureRoomDoor_Opened"), AssetMan.Get<Texture2D>("BT_TreasureRoomDoor"));
+
+            var orginalFunction = Resources.FindObjectsOfTypeAll<LockedRoomFunction>()[0];
+
+            RoomFunctionContainer treasureRoomFunctionContainer = RoomFunctionContainerBuilder.CreateBaseObject()
+                .SetName("BT_TreasureFunctionContainer")
+                .AddFunction(out LockedRoomFunction function1)
+                .Build();
+            function1.ReflectionSetVariable("lockPrefab", orginalFunction.ReflectionGetVariableAs<GameLock[]>("lockPrefab"));
+            function1.ReflectionSetVariable("key", orginalFunction.ReflectionGetVariableAs<ItemObject[]>("key"));
+
+            AssetMan.Add("BT_TreasureFunctionContainer", treasureRoomFunctionContainer);
+
+            TreasureRoomCategory = EnumExtensions.ExtendEnum<RoomCategory>("BT_TreasureRoom");
+            RoomSettings TreasureRoomSettings = new RoomSettings(TreasureRoomCategory, RoomType.Room, new Color(0.666f, 0.5f, 0.666f, 1f), TRD)
+            {
+                container = treasureRoomFunctionContainer,
+            };
+
+            LevelLoaderPlugin.Instance.roomSettings.Add("BT_TreasureRoom", TreasureRoomSettings);
+
+            TreasureRoomAssets = new List<WeightedRoomAsset>();
+            mainRoomPath = Path.Combine(AssetLoader.GetModPath(this), "Core", "Rooms", "TreasureRoom");
+            Directory.CreateDirectory(mainRoomPath);
+            roomPaths = Directory.GetFiles(mainRoomPath, "*.rbpl", SearchOption.TopDirectoryOnly);
+            foreach (string filePath in roomPaths)
+            {
+                BinaryReader reader = new BinaryReader(File.OpenRead(filePath));
+                ExtendedRoomAsset asset = LevelImporter.CreateRoomAsset(BaldiRoomAsset.Read(reader), false);
+                asset.spawnWeight = 500;
+                asset.maxItemValue = 300;
+                asset.minItemValue = 50;
+                TreasureRoomAssets.Add
                 (
                     new WeightedRoomAsset()
                     {
@@ -774,7 +866,7 @@ Vibration - The camera will vibrate."
             {
                 foreach (CustomLevelObject CLO in customLevelObjects)
                 {
-                    RoomGroup SRRoomGroup = new RoomGroup()
+                    var SRRoomGroup = new RoomGroup()
                     {
                         name = "BT_SecretRoom",
                         maxRooms = 3,
@@ -812,10 +904,51 @@ Vibration - The camera will vibrate."
                                 weight = 100
                             }
                         },
-                        potentialRooms = WeightedSecretRoomAssets.ToArray(),
+                        potentialRooms = SecretRoomAssets.ToArray(),
                     };
 
-                    CLO.roomGroup = CLO.roomGroup.AddRangeToArray(new RoomGroup[] { SRRoomGroup });
+                    var TRRoomGroup = new RoomGroup()
+                    {
+                        name = "BT_TreasureRoom",
+                        maxRooms = 1,
+                        minRooms = 1,
+                        stickToHallChance = 1f,
+                        ceilingTexture = new WeightedTexture2D[]
+                        {
+                            new WeightedTexture2D()
+                            {
+                                selection = AssetMan.Get<Texture2D>("BT_TreasureRoomTile_Ceil"),
+                                weight = 100
+                            }
+                        },
+                        floorTexture = new WeightedTexture2D[]
+                        {
+                            new WeightedTexture2D()
+                            {
+                                selection = AssetMan.Get<Texture2D>("BT_TreasureRoomTile_Floor"),
+                                weight = 100
+                            }
+                        },
+                        wallTexture = new WeightedTexture2D[]
+                        {
+                            new WeightedTexture2D()
+                            {
+                                selection = AssetMan.Get<Texture2D>("BT_TreasureRoomTile_Wall"),
+                                weight = 100
+                            }
+                        },
+                        light = new WeightedTransform[]
+                        {
+                            new WeightedTransform
+                            {
+                                selection = LevelLoaderPlugin.Instance.lightTransforms["fluorescent"],
+                                weight = 100
+                            }
+                        },
+                        potentialRooms = TreasureRoomAssets.ToArray(),
+                    };
+
+                    CLO.roomGroup = CLO.roomGroup.AddRangeToArray(new RoomGroup[] { SRRoomGroup, TRRoomGroup });
                     CLO.MarkAsNeverUnload();
                 }
             }
@@ -851,6 +984,26 @@ Vibration - The camera will vibrate."
             Class.minRooms = 5;
 
             AssetMan.Add("BT_Monday_1", BT_Monday_1);
+        }
+
+        internal void AddTreasureTextures()
+        {
+            ITM_Treasure.AllTreasureTextures.Clear();
+            string path = Path.Combine(AssetLoader.GetModPath(this), "TreasureTextures");
+            Directory.CreateDirectory(path);
+            foreach (var i in Directory.GetFiles(path, "*.png", SearchOption.TopDirectoryOnly))
+            {
+                try
+                {
+                    var add = AssetLoader.SpriteFromFile(i, new Vector2(0.5f, 0.5f), 50f);
+                    ITM_Treasure.AllTreasureTextures.Add(add);
+                }
+                catch (Exception ex)
+                {
+                    Log($"Failed to add custom GameoverExtraBackGrounds Image - {Path.GetFileName(i)}");
+                    Log(ex, 2);
+                }
+            }
         }
 
         internal void AddGameoverExtraBackGrounds()
@@ -931,33 +1084,28 @@ Vibration - The camera will vibrate."
             {
                 AudioClip audio = AssetLoader.AudioClipFromFile(i);
                 audio.name = Path.GetFileNameWithoutExtension(i);
-                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
                 BaldiTimeManager.AllSpoopMusics.Add(audio.name, audio);
             }
             foreach (var i in Directory.GetFiles(path, "*.wav", SearchOption.TopDirectoryOnly))
             {
                 AudioClip audio = AssetLoader.AudioClipFromFile(i);
                 audio.name = Path.GetFileNameWithoutExtension(i);
-                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
                 BaldiTimeManager.AllSpoopMusics.Add(audio.name, audio);
             }
             foreach (var i in Directory.GetFiles(path, "*.mp3", SearchOption.TopDirectoryOnly))
             {
                 AudioClip audio = AssetLoader.AudioClipFromFile(i);
                 audio.name = Path.GetFileNameWithoutExtension(i);
-                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
                 BaldiTimeManager.AllSpoopMusics.Add(audio.name, audio);
             }
             foreach (var i in Directory.GetFiles(path, "*.mid", SearchOption.TopDirectoryOnly))
             {
                 string midiname = AssetLoader.MidiFromFile(i, Path.GetFileNameWithoutExtension(i));
-                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
                 BaldiTimeManager.AllSpoopMusics.Add(midiname, null);
             }
             foreach (var i in Directory.GetFiles(path, "*.midi", SearchOption.TopDirectoryOnly))
             {
                 string midiname = AssetLoader.MidiFromFile(i, Path.GetFileNameWithoutExtension(i));
-                Log($"Loading Spoop Music: {Path.GetFileName(i)}");
                 BaldiTimeManager.AllSpoopMusics.Add(midiname, null);
             }
         }
@@ -970,17 +1118,14 @@ Vibration - The camera will vibrate."
             foreach (var i in Directory.GetFiles(path, "*.ogg", SearchOption.TopDirectoryOnly))
             {
                 BaldiTimeManager.AllSecretRoomMusics.Add(AssetLoader.AudioClipFromFile(i));
-                Log($"Loading SecretRoom Music: {Path.GetFileName(i)}");
             }
             foreach (var i in Directory.GetFiles(path, "*.wav", SearchOption.TopDirectoryOnly))
             {
                 BaldiTimeManager.AllSecretRoomMusics.Add(AssetLoader.AudioClipFromFile(i));
-                Log($"Loading SecretRoom Music: {Path.GetFileName(i)}");
             }
             foreach (var i in Directory.GetFiles(path, "*.mp3", SearchOption.TopDirectoryOnly))
             {
                 BaldiTimeManager.AllSecretRoomMusics.Add(AssetLoader.AudioClipFromFile(i));
-                Log($"Loading SecretRoom Music: {Path.GetFileName(i)}");
             }
         }
 

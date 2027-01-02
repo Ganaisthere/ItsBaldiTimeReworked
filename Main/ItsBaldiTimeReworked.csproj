@@ -45,9 +45,6 @@
     <Reference Include="HarmonyXInterop">
       <HintPath>..\..\..\..\..\Program Files (x86)\Steam\steamapps\common\Baldi's Basics Plus\BepInEx\core\HarmonyXInterop.dll</HintPath>
     </Reference>
-    <Reference Include="KaizoBaldi">
-      <HintPath>..\..\..\..\..\DESKTOP\新建文件夹\KaizoBaldi.dll</HintPath>
-    </Reference>
     <Reference Include="LibraryLib">
       <HintPath>..\..\..\..\..\DESKTOP\新建文件夹\LibraryLib.dll</HintPath>
     </Reference>
@@ -89,9 +86,6 @@
     </Reference>
     <Reference Include="NullscapeinBB">
       <HintPath>..\..\..\..\..\DESKTOP\新建文件夹\NullscapeinBB.dll</HintPath>
-    </Reference>
-    <Reference Include="NullStyleInBBPlus">
-      <HintPath>..\..\..\..\..\DESKTOP\新建文件夹\NullStyleInBBPlus.dll</HintPath>
     </Reference>
     <Reference Include="PlusLevelStudio">
       <HintPath>..\..\..\..\..\DESKTOP\新建文件夹\PlusLevelStudio.dll</HintPath>

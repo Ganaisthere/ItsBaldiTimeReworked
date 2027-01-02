@@ -93,6 +93,7 @@ namespace ItsBaldiTimeReworked.OtherStuff
             }
 
             HA(ModifierButtons[0], 0, "Desc_BT_Modifiers_AlwaysWarTimer", BasePlugin.Instance?.ConfigAlwaysWarTimer);
+            HA(ModifierButtons[1], 2, "Desc_BT_Modifiers_BaldiFaceInLap3", BasePlugin.Instance?.ConfigBaldiFaceInLap3);
 
             DescText = new GameObject("DescText").AddComponent<TextMeshProUGUI>();
             DescText.transform.SetParent(transform);

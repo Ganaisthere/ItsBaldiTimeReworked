@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
 
 namespace ItsBaldiTimeReworked.Patches
 {
@@ -547,7 +548,7 @@ namespace ItsBaldiTimeReworked.Patches
         {
             if (Other.ShouldBT(Singleton<BaseGameManager>.Instance) && BaldiTimeManager.Instance != null)
             {
-                if (BaldiTimeManager.Instance.lap > 1 || Other.GetClipFromAssetManWithPacksCompats("Lap1-Outro").length < 0.5f)
+                if (BaldiTimeManager.Instance.lap > 1 || Other.GetClipFromAssetManWithPacksCompats("BT_Lap1-Outro").length < 0.5f)
                 {
                     Singleton<MusicManager>.Instance.StopMidi();
                 }
@@ -923,6 +924,13 @@ namespace ItsBaldiTimeReworked.Patches
             if (__instance.item == BasePlugin.AssetMan.Get<ItemObject>("BaldiClock"))
             {
                 __instance.itemSprite.sprite = BasePlugin.AssetMan.Get<Sprite>("BT_BaldiClockIcon_Large_Transparent");
+            }
+            else if (__instance.item == BasePlugin.AssetMan.Get<ItemObject>("Treasure"))
+            {
+                if (ITM_Treasure.AllTreasureTextures.Count > 0)
+                {
+                    __instance.itemSprite.sprite = ITM_Treasure.AllTreasureTextures[Random.Range(0, ITM_Treasure.AllTreasureTextures.Count - 1)];
+                }
             }
         }
 
